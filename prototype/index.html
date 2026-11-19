@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Map — интерактивный прототип</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="stage">
+    <aside class="side">
+      <div class="brand">
+        <div class="brand__logo">CM</div>
+        <div>
+          <h1>Campus Map</h1>
+          <p>Интерактивный прототип MVP</p>
+        </div>
+      </div>
+
+      <p class="side__note">Экраны и переходы по ключевым сценариям lab1/lab2. Только mock-данные, без реальных запросов и бизнес-логики.</p>
+
+      <div class="side__group">
+        <h2>Экраны</h2>
+        <div class="side__links">
+          <button data-action="goto" data-screen="login">Вход</button>
+          <button data-action="goto" data-screen="map">Карта</button>
+          <button data-action="goto" data-screen="add">Новая метка</button>
+          <button data-action="goto" data-screen="details">Карточка метки</button>
+          <button data-action="goto" data-screen="filters">Фильтры и список</button>
+          <button data-action="goto" data-screen="notifications">Уведомления</button>
+          <button data-action="goto" data-screen="profile">Профиль</button>
+          <button data-action="goto" data-screen="moderation">Модерация</button>
+        </div>
+      </div>
+
+      <div class="side__group side__group--log">
+        <h2>Контракты в действии</h2>
+        <div id="apiLog" class="apilog" aria-live="polite"></div>
+      </div>
+
+      <button class="side__reset" data-action="reset-demo">Сбросить демо</button>
+      <p class="side__fineprint">Журнал показывает, какой вызов REST/WS-контракта соответствует действию. Настоящая сеть не используется.</p>
+    </aside>
+
+    <div class="phone">
+      <div class="island" aria-hidden="true"></div>
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="statusbar__icons" aria-hidden="true">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.6" y="5" width="3" height="6" rx="1"/><rect x="9.2" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.8" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 7a6.4 6.4 0 0 1 8.8 0"/><circle cx="8" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg>
+          <svg width="23" height="11" viewBox="0 0 23 11" fill="none"><rect x="0.7" y="0.7" width="19" height="9.6" rx="2.6" stroke="currentColor" stroke-opacity=".4"/><rect x="2" y="2" width="15" height="7" rx="1.6" fill="currentColor"/><path d="M21.4 3.7v3.6c1.1-.3 1.6-.9 1.6-1.8s-.5-1.5-1.6-1.8z" fill="currentColor" fill-opacity=".5"/></svg>
+        </span>
+      </div>
+      <div id="app" class="app"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

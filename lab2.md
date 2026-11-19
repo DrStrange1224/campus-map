@@ -83,37 +83,36 @@ flowchart LR
             UC08(["UC-08<br/>Фильтровать метки"])
             UC09(["UC-09<br/>Поделиться меткой"])
             UC10(["UC-10<br/>Комментировать<br/>метку"])
-            UC11(["UC-11<br/>Оценить метку<br/>и отметить «решено»"])
-            UC12(["UC-12<br/>Пожаловаться<br/>на контент"])
+            UC11(["UC-11<br/>Пожаловаться<br/>на контент"])
         end
 
         subgraph MODERATION["Модерация"]
             direction LR
-            UC13(["UC-13<br/>Рассмотреть жалобы<br/>и скрыть контент"])
-            UC14(["UC-14<br/>Заблокировать<br/>пользователя"])
+            UC12(["UC-12<br/>Рассмотреть жалобы<br/>и скрыть контент"])
+            UC13(["UC-13<br/>Заблокировать<br/>пользователя"])
         end
 
         subgraph AUTO["Системные"]
             direction LR
-            UC15(["UC-15<br/>Доставлять события<br/>в реальном времени"])
-            UC16(["UC-16<br/>Автоматически скрывать<br/>контент при жалобах"])
-            UC17(["UC-17<br/>Уведомлять<br/>об упоминаниях"])
+            UC14(["UC-14<br/>Доставлять события<br/>в реальном времени"])
+            UC15(["UC-15<br/>Автоматически скрывать<br/>контент при жалобах"])
+            UC16(["UC-16<br/>Уведомлять<br/>об упоминаниях"])
         end
     end
 
-    USR --> UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12
-    MOD --> UC13 & UC14
-    SYS --> UC15 & UC16 & UC17
+    USR --> UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11
+    MOD --> UC12 & UC13
+    SYS --> UC14 & UC15 & UC16
     YMAPS --> UC04 & UC05
 
-    UC07 -.->|"«include»"| UC15
-    UC10 -.->|"«include»"| UC15
-    UC10 -.->|"«include»"| UC17
-    UC12 -.->|"«include»"| UC16
+    UC07 -.->|"«include»"| UC14
+    UC10 -.->|"«include»"| UC14
+    UC10 -.->|"«include»"| UC16
+    UC11 -.->|"«include»"| UC15
     UC06 -.->|"«extend»"| UC04
 ```
 
-Модератор — специализация пользователя: ему доступны сценарии UC-01…UC-12 и дополнительные UC-13, UC-14.
+Модератор — специализация пользователя: ему доступны сценарии UC-01…UC-11 и дополнительные UC-12, UC-13.
 
 ## Диаграммы активности
 
@@ -194,3 +193,855 @@ flowchart TB
     S4 -->|"нет"| S5 --> U4 --> U3
     S4 -->|"да"| S6 --> S7 --> S8 --> U5
 ```
+
+## Модель данных (ER-диаграмма)
+
+```mermaid
+erDiagram
+    USER {
+        uuid id PK
+        string username UK
+        string password_hash
+        string display_name
+        string faculty
+        int course
+        string avatar_url
+        string role "student | moderator | official | admin"
+        jsonb privacy_settings
+        boolean is_blocked
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    SESSION {
+        uuid id PK
+        uuid user_id FK
+        string refresh_token_hash
+        timestamptz expires_at
+        timestamptz revoked_at "nullable"
+        timestamptz created_at
+    }
+
+    BUILDING {
+        uuid id PK
+        string name
+        string address
+        geometry outline "Polygon, SRID 4326"
+    }
+
+    FLOOR {
+        uuid id PK
+        uuid building_id FK
+        int level
+        string plan_url
+    }
+
+    ROOM {
+        uuid id PK
+        uuid floor_id FK
+        string number
+        string name
+        geometry location "Point, SRID 4326"
+    }
+
+    POI {
+        uuid id PK
+        uuid building_id FK "nullable"
+        uuid floor_id FK "nullable"
+        string name
+        string category
+        geometry location "Point, SRID 4326"
+    }
+
+    MARKER {
+        uuid id PK
+        uuid author_id FK
+        string type "event | question | incident | announcement"
+        string text
+        geometry location "Point, SRID 4326"
+        string status "published | hidden | deleted"
+        timestamptz event_starts_at "nullable"
+        timestamptz question_deadline "nullable"
+        boolean incident_is_dangerous "nullable"
+        timestamptz resolved_at "nullable"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    MARKER_PHOTO {
+        uuid id PK
+        uuid marker_id FK
+        string storage_key
+        int sort_order
+        timestamptz created_at
+    }
+
+    MARKER_VOTE {
+        uuid id PK
+        uuid marker_id FK
+        uuid user_id FK
+        timestamptz created_at
+    }
+
+    COMMENT {
+        uuid id PK
+        uuid marker_id FK
+        uuid author_id FK
+        uuid parent_id FK "nullable"
+        string text
+        string status "published | hidden | deleted"
+        timestamptz created_at
+    }
+
+    NOTIFICATION {
+        uuid id PK
+        uuid user_id FK "получатель"
+        uuid actor_id FK "nullable"
+        string type "mention | reply | moderation"
+        uuid marker_id FK "nullable"
+        uuid comment_id FK "nullable"
+        boolean is_read
+        timestamptz created_at
+    }
+
+    REPORT {
+        uuid id PK
+        uuid reporter_id FK
+        uuid marker_id FK "nullable; ровно одно из двух"
+        uuid comment_id FK "nullable; ровно одно из двух"
+        string reason
+        string status "pending | resolved | rejected"
+        timestamptz created_at
+    }
+
+    MODERATION_ACTION {
+        uuid id PK
+        uuid moderator_id FK
+        uuid report_id FK "nullable"
+        string target_type "marker | comment | user"
+        uuid target_id
+        string action "approve | hide | delete | block | unblock"
+        string reason
+        timestamptz created_at
+    }
+
+    USER ||--o{ SESSION : "открывает"
+    USER ||--o{ MARKER : "создаёт"
+    USER ||--o{ COMMENT : "пишет"
+    USER ||--o{ MARKER_VOTE : "оценивает"
+    USER ||--o{ NOTIFICATION : "получает"
+    USER ||--o{ REPORT : "подаёт"
+    USER ||--o{ MODERATION_ACTION : "выполняет"
+
+    BUILDING ||--o{ FLOOR : "содержит"
+    FLOOR ||--o{ ROOM : "содержит"
+    BUILDING |o--o{ POI : "имеет"
+    FLOOR |o--o{ POI : "имеет"
+
+    MARKER ||--o{ MARKER_PHOTO : "имеет"
+    MARKER ||--o{ MARKER_VOTE : "получает оценки"
+    MARKER ||--o{ COMMENT : "обсуждается в"
+    MARKER |o--o{ REPORT : "обжалуется"
+    MARKER |o--o{ NOTIFICATION : "вызывает"
+
+    COMMENT |o--o{ COMMENT : "ответ на"
+    COMMENT |o--o{ REPORT : "обжалуется"
+    COMMENT |o--o{ NOTIFICATION : "вызывает"
+
+    REPORT |o--o{ MODERATION_ACTION : "приводит к"
+```
+
+Геометрия хранится в PostGIS (SRID 4326). Жалоба полиморфна: заполнен ровно один из `marker_id` / `comment_id`. Оценка уникальна в пределах пары `(marker_id, user_id)` — повторный лайк снимает предыдущий (FR-16).
+
+## Контракты API и форматы данных
+
+Раздел фиксирует внешний контракт между клиентом и бэкендом: транспортные соглашения, форматы данных, сигнатуры методов и правила realtime-обмена. Источник истины — OpenAPI-спецификация, генерируемая из DTO; таблицы ниже описывают тот же контракт в читаемом виде.
+
+### Общие соглашения
+
+| Аспект | Решение |
+|---|---|
+| Транспорт | HTTPS, TLS 1.2+; тело — JSON UTF-8 (`application/json`) |
+| Базовый URL | `https://api.campus-map.ru/api/v1` |
+| Realtime | `wss://api.campus-map.ru/ws` |
+| Версионирование | префикс `/v1`; ломающие изменения — только в `/v2`, устаревшие методы помечаются заголовком `Sunset` |
+| Именование полей | `snake_case` — совпадает с колонками БД, без промежуточного маппинга |
+| Идентификаторы | UUID v4 в строковом виде |
+| Время | RFC 3339 в UTC с суффиксом `Z`, например `2026-11-20T09:00:00Z` |
+| Координаты | WGS84: `{ "lat": 55.930812, "lon": 37.791305 }`; на сервере — `geography(Point, 4326)` |
+| Авторизация | `Authorization: Bearer <access_token>` для всех методов, кроме `/auth/register`, `/auth/login`, `/auth/refresh` |
+| Пагинация | курсорная: `?limit=<1..100>&cursor=<opaque>`; ответ `{ "items": [...], "next_cursor": "..." \| null }` |
+| Сортировка | `sort=recent` (по умолчанию), `top` (по сумме оценок, FR-16), `distance` (только с `near`, FR-07) |
+| Идемпотентность | заголовок `Idempotency-Key` для `POST /markers`; повтор с тем же ключом в течение 24 ч возвращает исходный ответ |
+| Кэширование | `ETag` + `If-None-Match` для геоданных (`/buildings`, `/floors`, `/pois`), `Cache-Control: public, max-age=3600` |
+| Трассировка | `X-Request-Id` принимается от клиента и всегда возвращается в ответе |
+| Ошибки | RFC 7807, `Content-Type: application/problem+json` |
+| Спецификация | OpenAPI 3.1 генерируется из DTO и публикуется по `/api/v1/openapi.json` |
+
+Модули API соответствуют подсистемам структурной схемы: `ACC` → `/auth`, `/users`; `GEODATA` → `/buildings`, `/floors`, `/pois`, `/search`; `CONTENT` → `/markers`, `/comments`, `/uploads`; `MOD` → `/reports`, `/moderation`; `RT` → `/realtime`, `/ws`.
+
+#### Формат ошибки
+
+```json
+{
+  "type": "https://api.campus-map.ru/problems/validation-error",
+  "title": "Ошибка валидации",
+  "status": 422,
+  "code": "VALIDATION_ERROR",
+  "detail": "Для метки типа event поле event_starts_at обязательно",
+  "request_id": "req_01JB7Y6Q3K8Z9V0N4M2T5R1C8X",
+  "fields": [
+    { "field": "event_starts_at", "code": "REQUIRED", "message": "Укажите дату и время события" }
+  ]
+}
+```
+
+Обязательны `type`, `title`, `status`, `code`, `request_id`; `detail` и `fields` (только для 422) — опциональны. Для 429 и 423 возвращается заголовок `Retry-After` в секундах.
+
+### Базовые типы и перечисления
+
+```ts
+type Uuid = string;        // UUID v4
+type Timestamp = string;   // RFC 3339, UTC
+
+interface PointDto { lat: number; lon: number }
+
+type Role = 'student' | 'moderator' | 'official' | 'admin';
+type MarkerType = 'event' | 'question' | 'incident' | 'announcement';
+type ContentStatus = 'published' | 'hidden' | 'deleted';
+type ReportStatus = 'pending' | 'resolved' | 'rejected';
+type ReportReason = 'spam' | 'abuse' | 'misinformation' | 'forbidden' | 'other';
+type ModerationAction = 'approve' | 'hide' | 'delete' | 'block' | 'unblock';
+type NotificationType = 'mention' | 'reply' | 'moderation';
+type SortOrder = 'recent' | 'top' | 'distance';
+
+type RealtimeEventType =
+  | 'marker.created' | 'marker.updated' | 'marker.hidden' | 'marker.resolved'
+  | 'marker.likes_updated' | 'comment.created' | 'comment.hidden'
+  | 'notification.mention' | 'user.blocked' | 'resync_required';
+
+interface Page<T> {
+  items: T[];
+  next_cursor: string | null;
+}
+```
+
+### Основные DTO
+
+```ts
+interface UserBriefDto {
+  id: Uuid;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  role: Role;
+  is_official: boolean;          // role === 'official' → бейдж «Официально» (FR-18)
+}
+
+interface PrivacySettingsDto {
+  show_faculty: boolean;         // по умолчанию false (FR-04)
+  show_course: boolean;
+  show_activity: boolean;
+}
+
+interface MeDto extends UserBriefDto {
+  faculty: string | null;
+  course: number | null;
+  privacy_settings: PrivacySettingsDto;
+  created_at: Timestamp;
+}
+
+interface PublicProfileDto extends UserBriefDto {
+  faculty: string | null;        // null, если скрыто настройками приватности
+  course: number | null;
+  last_seen_at: Timestamp | null;
+}
+
+interface MarkerPhotoDto {
+  id: Uuid;
+  url: string;                   // подписанная CDN-ссылка, TTL 1 ч
+  sort_order: number;
+}
+
+interface MarkerDto {
+  id: Uuid;
+  type: MarkerType;
+  text: string;
+  location: PointDto;
+  status: ContentStatus;
+  author: UserBriefDto;
+  photos: MarkerPhotoDto[];
+  event_starts_at: Timestamp | null;
+  question_deadline: Timestamp | null;
+  incident_is_dangerous: boolean | null;
+  resolved_at: Timestamp | null;
+  likes_count: number;
+  liked_by_me: boolean;
+  comments_count: number;
+  distance_m: number | null;     // заполняется только при запросе с near
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+interface CommentDto {
+  id: Uuid;
+  marker_id: Uuid;
+  parent_id: Uuid | null;
+  author: UserBriefDto;
+  text: string;
+  status: ContentStatus;
+  mentions: UserBriefDto[];
+  replies_count: number;
+  created_at: Timestamp;
+}
+
+interface ReportDto {
+  id: Uuid;
+  reporter: UserBriefDto;
+  target: { type: 'marker' | 'comment'; id: Uuid; preview: string };
+  reason: ReportReason;
+  status: ReportStatus;
+  created_at: Timestamp;
+}
+
+interface ModerationActionDto {
+  id: Uuid;
+  moderator: UserBriefDto;
+  report_id: Uuid | null;
+  target_type: 'marker' | 'comment' | 'user';
+  target_id: Uuid;
+  action: ModerationAction;
+  reason: string;
+  created_at: Timestamp;
+}
+
+interface NotificationDto {
+  id: Uuid;
+  type: NotificationType;
+  actor: UserBriefDto | null;
+  marker_id: Uuid | null;
+  comment_id: Uuid | null;
+  is_read: boolean;
+  created_at: Timestamp;
+}
+
+interface BuildingDto {
+  id: Uuid;
+  name: string;
+  address: string;
+  outline: { type: 'Polygon'; coordinates: number[][][] }; // GeoJSON
+  floors_count: number;
+}
+
+interface FloorDto {
+  id: Uuid;
+  building_id: Uuid;
+  level: number;
+  plan_url: string | null;       // null → «план недоступен» (FR-20)
+}
+
+interface RoomDto {
+  id: Uuid;
+  floor_id: Uuid;
+  number: string;
+  name: string;
+  location: PointDto;
+}
+
+interface PoiDto {
+  id: Uuid;
+  building_id: Uuid | null;
+  floor_id: Uuid | null;
+  name: string;
+  category: string;              // открытый справочник: canteen, library, entrance, atm, ...
+  location: PointDto;
+}
+
+interface SearchResultDto {
+  kind: 'building' | 'room' | 'poi';
+  id: Uuid;
+  title: string;
+  subtitle: string | null;
+  location: PointDto;
+  building_id: Uuid | null;
+}
+```
+
+### Аутентификация и сессии
+
+Access-токен — JWT (15 мин), refresh-токен — непрозрачная строка (30 дней), в БД хранится только её хеш (`SESSION.refresh_token_hash`).
+
+```json
+// payload access-токена
+{ "sub": "0190f3c2-7a1e-7c3b-9d40-2f6a8b1c5e70", "role": "student", "sid": "0190f3c2-...", "iat": 1763600000, "exp": 1763600900 }
+```
+
+| Метод и путь | Назначение | Тело запроса | Успех | Ошибки |
+|---|---|---|---|---|
+| `POST /auth/register` | Регистрация (FR-01) | `{ username, password, display_name? }` | `201 AuthResult` | `409 USERNAME_TAKEN`, `422 VALIDATION_ERROR` |
+| `POST /auth/login` | Вход (FR-01, FR-02) | `{ username, password, captcha_token? }` | `200 AuthResult` | `401 INVALID_CREDENTIALS`, `423 ACCOUNT_LOCKED`, `429 CAPTCHA_REQUIRED` |
+| `POST /auth/refresh` | Ротация пары токенов | `{ refresh_token }` | `200 AuthResult` | `401 REFRESH_TOKEN_INVALID` |
+| `POST /auth/logout` | Отзыв сессии (идемпотентно) | `{ refresh_token }` | `204` | `401` |
+| `POST /users/me/password` | Смена пароля (FR-02) | `{ current_password, new_password }` | `204` | `401 INVALID_CREDENTIALS`, `422 WEAK_PASSWORD` |
+
+```ts
+interface AuthResult {
+  user: MeDto;
+  access_token: string;   // JWT, 15 минут
+  token_type: 'Bearer';
+  expires_in: 900;
+  refresh_token: string;  // 30 дней, ротация при каждом refresh
+}
+```
+
+`AuthResult` приходит и на регистрацию, и на вход, и на refresh — клиенту не нужно ветвление логики. Старый refresh-токен после ротации отзывается; повторное использование отозванного токена завершает все сессии пользователя. Смена пароля отзывает все сессии, кроме текущей (FR-02).
+
+### Профиль и приватность
+
+| Метод и путь | Назначение | Доступ |
+|---|---|---|
+| `GET /users/me` | Свой профиль целиком (`MeDto`) | авторизован |
+| `PATCH /users/me` | Профиль, аватар, приватность (FR-03, FR-04) | автор |
+| `GET /users/{id}` | Публичный профиль (`PublicProfileDto`) | авторизован |
+
+```json
+// PATCH /users/me
+{
+  "display_name": "Иван Петров",
+  "faculty": "ФКН",
+  "course": 2,
+  "avatar_url": "https://cdn.campus-map.ru/avatars/0190f3c2.jpg",
+  "privacy_settings": { "show_faculty": true, "show_course": false, "show_activity": false }
+}
+```
+
+Скрытые поля не просто вырезаются из ответа — они не попадают в публичный DTO и в результаты поиска по пользователям (FR-04).
+
+### Геоданные и поиск
+
+| Метод и путь | Назначение | Параметры | FR |
+|---|---|---|---|
+| `GET /buildings` | Корпуса с контурами | — | FR-05 |
+| `GET /buildings/{id}` | Один корпус | — | FR-05 |
+| `GET /buildings/{id}/floors` | Этажи корпуса | — | FR-20 |
+| `GET /floors/{id}/rooms` | Аудитории этажа | — | FR-20 |
+| `GET /pois` | Точки интереса | `bbox`, `building_id`, `floor_id`, `category` | FR-05 |
+| `GET /search` | Автодополнение по корпусам, аудиториям, POI | `q` (≥ 3 символа), `limit` ≤ 20 | FR-06 |
+
+```json
+// GET /search?q=305
+{
+  "items": [
+    { "kind": "room", "id": "0190f3d1-...", "title": "Аудитория 305",
+      "subtitle": "Корпус Б, 3 этаж", "location": { "lat": 55.931004, "lon": 37.790211 },
+      "building_id": "0190f3a0-..." }
+  ],
+  "next_cursor": null
+}
+```
+
+Геоданные меняются только администратором и отдаются с `ETag`; клиент кэширует их локально и переиспользует между сессиями. Ответ `/search` ограничен 500 мс (FR-06) и не включает скрытые объекты.
+
+### Загрузка файлов
+
+Двухшаговая схема: клиент получает предподписанный URL, заливает файл напрямую в S3, затем передаёт `storage_key` в теле создания/редактирования сущности.
+
+| Метод и путь | Тело | Ответ |
+|---|---|---|
+| `POST /uploads/presign` | `{ purpose, content_type, size_bytes }` | `{ upload_url, method: "PUT", storage_key, expires_at, max_size_bytes }` |
+
+| `purpose` | Ограничения | Кто |
+|---|---|---|
+| `marker_photo` | `image/jpeg \| png \| webp`, ≤ 5 МБ, ≤ 5 на метку (FR-11) | студент |
+| `avatar` | `image/jpeg \| png \| webp`, ≤ 2 МБ | студент |
+| `floor_plan` | `image/png \| image/svg+xml \| application/pdf`, ≤ 10 МБ (FR-20) | админ |
+
+Сервер проверяет существование и размер объекта в S3 перед сохранением метки; при расхождении — `422 PHOTO_NOT_UPLOADED`.
+
+### Метки
+
+| Метод и путь | Назначение | Доступ | FR |
+|---|---|---|---|
+| `GET /markers` | Лента/карта с фильтрами | авторизован | FR-05, FR-07, FR-12, FR-13 |
+| `POST /markers` | Создание метки | авторизован, не заблокирован | FR-09, FR-10, FR-11 |
+| `GET /markers/{id}` | Карточка метки (deep link, share) | авторизован | FR-14 |
+| `PATCH /markers/{id}` | Правка текста, точки, фото, полей типа | автор | FR-11 |
+| `DELETE /markers/{id}` | Мягкое удаление (`status = deleted`) | автор, модератор | FR-18 |
+| `POST /markers/{id}/likes` | Поставить лайк | авторизован | FR-16 |
+| `DELETE /markers/{id}/likes` | Снять лайк | авторизован | FR-16 |
+| `POST /markers/{id}/resolve` | Закрыть вопрос как «решённый» | автор вопроса, модератор | FR-16 |
+
+Параметры `GET /markers`:
+
+| Параметр | Формат | Смысл |
+|---|---|---|
+| `bbox` | `minLat,minLon,maxLat,maxLon` | метки в видимой области карты; взаимоисключающий с `near` |
+| `near` + `radius` | `lat,lon`; `100 \| 300 \| 1000` м | «рядом со мной», сортировка по расстоянию (FR-07) |
+| `type` | `event,question,incident,announcement` | фильтр по типам, комбинируется с остальными (FR-13) |
+| `from`, `to` | `Timestamp` | период по `created_at`, включая архив (FR-13) |
+| `author_id` | `Uuid` | метки конкретного автора |
+| `sort` | `recent \| top \| distance` | `distance` требует `near` |
+| `include_hidden` | `boolean` | только модератор: показать скрытые метки |
+
+```json
+// POST /markers  (Idempotency-Key: 9f1c...)
+{
+  "type": "event",
+  "text": "Перенос пары по матанализу в 305",
+  "location": { "lat": 55.930812, "lon": 37.791305 },
+  "event_starts_at": "2026-11-20T09:00:00Z",
+  "photos": [
+    { "storage_key": "markers/2026/11/0190f3c2-ab12.jpg", "sort_order": 0 }
+  ]
+}
+```
+
+```json
+// 201 Created, Location: /api/v1/markers/0190f3c2-7a1e-7c3b-9d40-2f6a8b1c5e70
+{
+  "id": "0190f3c2-7a1e-7c3b-9d40-2f6a8b1c5e70",
+  "type": "event",
+  "text": "Перенос пары по матанализу в 305",
+  "location": { "lat": 55.930812, "lon": 37.791305 },
+  "status": "published",
+  "author": { "id": "0190f3a1-...", "username": "ivan_p", "display_name": "Иван Петров",
+              "avatar_url": null, "role": "student", "is_official": false },
+  "photos": [ { "id": "0190f3c3-...", "url": "https://cdn.campus-map.ru/...?sig=...", "sort_order": 0 } ],
+  "event_starts_at": "2026-11-20T09:00:00Z",
+  "question_deadline": null,
+  "incident_is_dangerous": null,
+  "resolved_at": null,
+  "likes_count": 0,
+  "liked_by_me": false,
+  "comments_count": 0,
+  "distance_m": null,
+  "created_at": "2026-11-19T10:12:00Z",
+  "updated_at": "2026-11-19T10:12:00Z"
+}
+```
+
+Правила валидации, зависящие от типа (FR-09, FR-10):
+
+| Тип | Обязательные поля | Проверка |
+|---|---|---|
+| `event` | `event_starts_at` | дата в будущем, ≤ 1 года вперёд |
+| `question` | `question_deadline` | позже `now`, ≤ 30 дней |
+| `incident` | `incident_is_dangerous` | `true` / `false`, обязательно явно |
+| `announcement` | — | только базовые поля |
+
+Общие ограничения: `text` 1–2000 символов, `photos` ≤ 5, `location` обязательна. `type` после публикации не меняется (`422 TYPE_IMMUTABLE`, FR-09).
+
+Правила видимости: `published` — всем авторизованным; `hidden` — автору и модераторам с пометкой «скрыто»; `deleted` — только модераторам в аудит-логе. Для остальных `hidden`/`deleted` отдаётся `404 MARKER_NOT_FOUND`, чтобы не раскрывать факт существования контента.
+
+### Комментарии
+
+| Метод и путь | Назначение | Тело | FR |
+|---|---|---|---|
+| `GET /markers/{id}/comments` | Корневые комментарии треда + `replies_count` | `limit`, `cursor` | FR-15 |
+| `GET /comments/{id}/replies` | Ответы на комментарий | `limit`, `cursor` | FR-15 |
+| `POST /markers/{id}/comments` | Новый комментарий или ответ | `{ text, parent_id? }` | FR-15 |
+| `DELETE /comments/{id}` | Мягкое удаление, дети скрываются, но сохраняются | — | FR-15, FR-18 |
+
+```json
+// POST /markers/0190f3c2-.../comments
+{ "text": "@ivan_p аудитория 312, вход со двора", "parent_id": null }
+```
+
+Упоминания `@username` разбираются на сервере: не более 5 на комментарий, каждый получает `notification.mention` ≤ 5 с (FR-15). `parent_id` должен принадлежать той же метке, иначе `422 PARENT_MARKER_MISMATCH`. Глубина ответов не ограничена, но клиент сворачивает ветки глубже второго уровня.
+
+### Жалобы и модерация
+
+| Метод и путь | Назначение | Доступ | FR |
+|---|---|---|---|
+| `POST /reports` | Жалоба на метку или комментарий | авторизован | FR-17 |
+| `GET /moderation/queue` | Очередь жалоб с предпросмотром объекта | модератор | FR-17, FR-18 |
+| `GET /moderation/reports/{id}` | Одна жалоба с контекстом | модератор | FR-18 |
+| `POST /moderation/actions` | Решение модератора | модератор, админ | FR-18 |
+| `GET /moderation/actions` | Аудит-лог действий | модератор, админ | FR-18, NFR-05 |
+
+```json
+// POST /reports — ровно одно из marker_id / comment_id
+{ "marker_id": "0190f3c2-...", "reason": "misinformation" }
+```
+
+```json
+// POST /moderation/actions
+{ "report_id": "0190f4b0-...", "target_type": "marker", "target_id": "0190f3c2-...",
+  "action": "hide", "reason": "Недостоверная информация о переносе пары" }
+```
+
+Семантика `action`:
+
+| Действие | Эффект | Жалоба |
+|---|---|---|
+| `approve` | контент оставлен без изменений | `rejected` |
+| `hide` | `status = hidden`, объект исчезает из лент | `resolved` |
+| `delete` | `status = deleted`, данные остаются для аудита | `resolved` |
+| `block` / `unblock` | блокировка пользователя: сессии отзываются, публикация запрещена | связанные жалобы `resolved` |
+
+Автоматическое скрытие при 3+ жалобах (FR-17) выполняется системой без записи в `MODERATION_ACTION` (у неё нет `moderator_id`), но объект сразу попадает в очередь и отдаётся в ленте с `status = hidden` автору и модераторам. Повторная жалоба того же пользователя на тот же объект — `409 ALREADY_REPORTED`.
+
+### Уведомления
+
+| Метод и путь | Назначение |
+|---|---|
+| `GET /notifications` | Лента уведомлений, `unread_only=true` для непрочитанных |
+| `POST /notifications/{id}/read` | Отметить прочитанным (`204`) |
+| `POST /notifications/read-all` | Отметить всё прочитанным (`204`) |
+
+### Realtime-контракт (WebSocket)
+
+Подключение двухшаговое: короткоживущий тикет вместо access-токена в URL, чтобы токен не попадал в логи и историю.
+
+```json
+// POST /realtime/ticket → 201
+{ "ticket": "rt_01JB7Y...", "expires_in": 60, "url": "wss://api.campus-map.ru/ws" }
+```
+
+После установки соединения клиент подписывается на комнаты:
+
+| Комната | Что приходит |
+|---|---|
+| `map:global` | новые метки всего кампуса (FR-12) |
+| `map:{building_id}` | метки конкретного корпуса |
+| `marker:{marker_id}` | новые/скрытые комментарии, лайки, статус «решено» |
+| `user:{user_id}` | личные уведомления; сервер подписывает автоматически |
+
+Сообщения клиента:
+
+```json
+{ "op": "subscribe",   "rooms": ["map:global", "marker:0190f3c2-..."] }
+{ "op": "unsubscribe", "rooms": ["map:global"] }
+{ "op": "resume",      "since_seq": 18422 }
+{ "op": "ping" }
+```
+
+Сообщения сервера:
+
+```json
+{ "op": "event", "id": "evt_01JB7Z...", "seq": 18423, "type": "marker.created",
+  "ts": "2026-11-19T10:12:01Z", "payload": { "id": "0190f3c2-...", "type": "event", "...": "MarkerDto" } }
+```
+
+| Тип события | Payload | Кому |
+|---|---|---|
+| `marker.created` | `MarkerDto` | `map:*`, автору |
+| `marker.updated` | `{ marker: MarkerDto, changed_fields: string[] }` | `map:*`, `marker:{id}` |
+| `marker.hidden` | `{ marker_id, reason: 'moderation' \| 'auto_reports' }` | `map:*`, `marker:{id}` |
+| `marker.resolved` | `{ marker_id, resolved_at }` | `map:*`, `marker:{id}` |
+| `marker.likes_updated` | `{ marker_id, likes_count }` | `marker:{id}` |
+| `comment.created` | `CommentDto` | `marker:{id}` |
+| `comment.hidden` | `{ comment_id, marker_id }` | `marker:{id}` |
+| `notification.mention` | `NotificationDto` | `user:{id}` |
+| `user.blocked` | `{ user_id }` | `user:{id}` |
+| `resync_required` | `{ last_available_seq }` | инициатор `resume` |
+
+Гарантии доставки:
+
+- Каждое событие имеет монотонный `seq`. Сервер хранит буфер последних 15 минут (не менее 10 000 событий).
+- После реконнекта клиент отправляет `resume` с последним полученным `seq`; пропущенные события приходят пачкой, дублей нет (FR-12).
+- Если `seq` старше буфера — приходит `resync_required`, клиент перезагружает видимое окно через `GET /markers`.
+- Переподключение: экспоненциальная задержка 0,5 → 1 → 2 → 3 с (потолок 3 с, FR-12) с джиттером; heartbeat `ping` каждые 20 с, разрыв при отсутствии ответа 45 с.
+- Коды закрытия: `4401` недействительный тикет, `4403` нет доступа к комнате, `4408` таймаут heartbeat, `4429` превышен лимит подключений.
+
+### Сигнатуры сервисного слоя
+
+HTTP-контракт — внешняя граница; внутри NestJS модули общаются через интерфейсы. Они же служат контрактом для тестов и для замены транспорта (например, добавления gRPC для внутренних вызовов).
+
+```ts
+interface RequestContext { request_id: string; ip: string; user_agent: string }
+interface Viewer { id: Uuid; role: Role; session_id: Uuid }
+interface PageQuery { cursor?: string; limit?: number }
+
+interface ListMarkersQuery extends PageQuery {
+  bbox?: [number, number, number, number];
+  near?: { lat: number; lon: number; radius_m: 100 | 300 | 1000 };
+  types?: MarkerType[];
+  from?: Timestamp;
+  to?: Timestamp;
+  author_id?: Uuid;
+  sort?: SortOrder;
+  include_hidden?: boolean;
+}
+
+interface UpdateProfileInput {
+  display_name?: string;
+  faculty?: string | null;
+  course?: number | null;
+  avatar_url?: string | null;
+  privacy_settings?: Partial<PrivacySettingsDto>;
+}
+
+interface UpdateMarkerCommand {
+  text?: string;
+  location?: PointDto;
+  event_starts_at?: Timestamp;
+  question_deadline?: Timestamp;
+  incident_is_dangerous?: boolean;
+  photos?: { storage_key: string; sort_order: number }[];
+}
+
+interface AuthService {
+  register(input: { username: string; password: string; display_name?: string },
+           ctx: RequestContext): Promise<AuthResult>;
+  login(input: { username: string; password: string; captcha_token?: string },
+        ctx: RequestContext): Promise<AuthResult>;
+  refresh(refreshToken: string): Promise<AuthResult>;
+  logout(refreshToken: string): Promise<void>;
+  changePassword(viewer: Viewer,
+                 input: { current_password: string; new_password: string }): Promise<void>;
+}
+
+interface UsersService {
+  me(viewer: Viewer): Promise<MeDto>;
+  updateMe(viewer: Viewer, patch: UpdateProfileInput): Promise<MeDto>;
+  publicProfile(id: Uuid): Promise<PublicProfileDto>;
+}
+
+interface GeoService {
+  buildings(): Promise<BuildingDto[]>;
+  floors(buildingId: Uuid): Promise<FloorDto[]>;
+  rooms(floorId: Uuid): Promise<RoomDto[]>;
+  pois(query: { bbox?: string; building_id?: Uuid; floor_id?: Uuid; category?: string }
+       & PageQuery): Promise<Page<PoiDto>>;
+  search(q: string, limit: number): Promise<SearchResultDto[]>;
+}
+
+interface UploadsService {
+  presign(input: { purpose: 'marker_photo' | 'avatar' | 'floor_plan';
+                   content_type: string; size_bytes: number },
+          viewer: Viewer): Promise<{ upload_url: string; method: 'PUT';
+                                     storage_key: string; expires_at: Timestamp;
+                                     max_size_bytes: number }>;
+}
+
+interface MarkersService {
+  list(query: ListMarkersQuery, viewer: Viewer): Promise<Page<MarkerDto>>;
+  get(id: Uuid, viewer: Viewer): Promise<MarkerDto>;
+  create(cmd: CreateMarkerCommand, viewer: Viewer, idempotencyKey?: string): Promise<MarkerDto>;
+  update(id: Uuid, cmd: UpdateMarkerCommand, viewer: Viewer): Promise<MarkerDto>;
+  remove(id: Uuid, viewer: Viewer): Promise<void>;
+  like(id: Uuid, viewer: Viewer): Promise<{ likes_count: number; liked_by_me: boolean }>;
+  unlike(id: Uuid, viewer: Viewer): Promise<{ likes_count: number; liked_by_me: boolean }>;
+  resolve(id: Uuid, viewer: Viewer): Promise<MarkerDto>;
+}
+
+interface CreateMarkerCommand {
+  type: MarkerType;
+  text: string;
+  location: PointDto;
+  event_starts_at?: Timestamp;
+  question_deadline?: Timestamp;
+  incident_is_dangerous?: boolean;
+  photos?: { storage_key: string; sort_order: number }[];
+}
+
+interface CommentsService {
+  list(markerId: Uuid, query: PageQuery, viewer: Viewer): Promise<Page<CommentDto>>;
+  replies(commentId: Uuid, query: PageQuery, viewer: Viewer): Promise<Page<CommentDto>>;
+  create(markerId: Uuid, cmd: { text: string; parent_id?: Uuid },
+         viewer: Viewer): Promise<CommentDto>;
+  remove(commentId: Uuid, viewer: Viewer): Promise<void>;
+}
+
+interface ReportsService {
+  create(cmd: { marker_id?: Uuid; comment_id?: Uuid; reason: ReportReason },
+         viewer: Viewer): Promise<ReportDto>;
+  queue(query: PageQuery & { status?: ReportStatus },
+        viewer: Viewer): Promise<Page<ReportDto>>;
+}
+
+interface ModerationService {
+  apply(cmd: { report_id?: Uuid; target_type: 'marker' | 'comment' | 'user';
+               target_id: Uuid; action: ModerationAction; reason: string },
+        viewer: Viewer): Promise<ModerationActionDto>;
+  history(query: PageQuery, viewer: Viewer): Promise<Page<ModerationActionDto>>;
+}
+
+interface NotificationsService {
+  list(query: PageQuery & { unread_only?: boolean },
+       viewer: Viewer): Promise<Page<NotificationDto>>;
+  markRead(id: Uuid, viewer: Viewer): Promise<void>;
+  markAllRead(viewer: Viewer): Promise<void>;
+}
+
+interface RealtimeGateway {
+  issueTicket(viewer: Viewer): Promise<{ ticket: string; expires_in: number }>;
+  publish(event: DomainEvent): Promise<void>;
+  connect(ticket: string, socket: Socket): Promise<void>;
+}
+
+interface DomainEvent<T = unknown> {
+  id: string;
+  seq: number;
+  type: RealtimeEventType;
+  occurred_at: Timestamp;
+  rooms: string[];
+  payload: T;
+}
+```
+
+`Socket` — WebSocket-соединение (библиотека `ws` или Socket.IO), здесь показан усечённо: методы `send`, `close`, `on` и хранение набора комнат.
+
+### Коды ошибок
+
+| HTTP | `code` | Когда |
+|---|---|---|
+| 400 | `BAD_REQUEST` | некорректный синтаксис запроса, битый JSON |
+| 401 | `INVALID_CREDENTIALS` | неверный username или пароль (без раскрытия, что именно) |
+| 401 | `TOKEN_EXPIRED` / `TOKEN_INVALID` | истёк или повреждён access-токен |
+| 401 | `REFRESH_TOKEN_INVALID` | refresh-токен отозван или неизвестен |
+| 403 | `FORBIDDEN_ROLE` | действие недоступно роли |
+| 403 | `USER_BLOCKED` | пользователь заблокирован (FR-18) |
+| 404 | `MARKER_NOT_FOUND` / `COMMENT_NOT_FOUND` | объект отсутствует или скрыт от зрителя |
+| 409 | `USERNAME_TAKEN` | username занят (FR-01) |
+| 409 | `ALREADY_REPORTED` | повторная жалоба на тот же объект (FR-17) |
+| 422 | `VALIDATION_ERROR` | поля не прошли проверку, `fields[]` содержит детали |
+| 422 | `WEAK_PASSWORD` | пароль короче 8 символов или совпадает с username (FR-02) |
+| 422 | `TYPE_IMMUTABLE` | попытка изменить тип метки (FR-09) |
+| 422 | `PARENT_MARKER_MISMATCH` | `parent_id` относится к комментарию другой метки |
+| 422 | `PHOTO_NOT_UPLOADED` | `storage_key` не найден в S3 или превышает лимит |
+| 423 | `ACCOUNT_LOCKED` | 5 неверных попыток входа, блокировка 15 мин (FR-02) |
+| 429 | `CAPTCHA_REQUIRED` | ≥ 100 попыток входа в минуту с IP (NFR-05) |
+| 429 | `RATE_LIMITED` | превышен общий лимит запросов |
+| 500 | `INTERNAL_ERROR` | непредвиденная ошибка, `request_id` для поддержки |
+
+Ограничения размеров и частоты:
+
+| Объект | Ограничение |
+|---|---|
+| `username` | 3–32 символа, `[a-z0-9._-]`, приведение к нижнему регистру |
+| `password` | 8–72 символа, не равен `username` (FR-02) |
+| `display_name` | 1–50 символов |
+| `marker.text` | 1–2000 символов |
+| `comment.text` | 1–1000 символов, ≤ 5 упоминаний |
+| Фото метки | ≤ 5 файлов, ≤ 5 МБ каждый, JPEG/PNG/WebP (FR-11) |
+| Аватар | ≤ 2 МБ |
+| `limit` страницы | 1–100, по умолчанию 20 |
+| `q` поиска | ≥ 3 символов (FR-06) |
+| Запись (POST/PATCH/DELETE) | 30 запросов/мин на пользователя |
+| Чтение | 300 запросов/мин на пользователя |
+| Вход | 5 неудач/15 мин на аккаунт; 100 попыток/мин с IP → капча |
+| WebSocket | 10 соединений и 100 комнат на пользователя, 20 сообщений/с |
+
+### Трассировка требований на API
+
+| FR | Методы |
+|---|---|
+| FR-01, FR-02 | `POST /auth/*`, `POST /users/me/password` |
+| FR-03, FR-04 | `GET/PATCH /users/me`, `GET /users/{id}` |
+| FR-05 | `GET /buildings`, `GET /pois`, `GET /markers?bbox=` |
+| FR-06 | `GET /search` |
+| FR-07 | `GET /markers?near=&radius=` |
+| FR-09, FR-10, FR-11 | `POST /uploads/presign`, `POST /markers`, `PATCH /markers/{id}` |
+| FR-12 | `POST /realtime/ticket`, WS `marker.created`, `resume` |
+| FR-13 | `GET /markers?type=&from=&to=` |
+| FR-14 | `GET /markers/{id}` + deep link `https://campus-map.ru/m/{id}` |
+| FR-15 | `/markers/{id}/comments`, `/comments/{id}/replies`, WS `comment.created` |
+| FR-16 | `POST/DELETE /markers/{id}/likes`, `POST /markers/{id}/resolve`, `sort=top` |
+| FR-17 | `POST /reports`, `GET /moderation/queue` |
+| FR-18 | `POST /moderation/actions`, `GET /moderation/actions` |
+| FR-20 | `GET /buildings/{id}/floors`, `GET /floors/{id}/rooms` |
+| FR-08, FR-19 | не реализуются в MVP (Won't) — эндпоинтов нет |
+| NFR-03, NFR-04 | health-check `GET /health`, метрики `GET /metrics` (внутренняя сеть) |
+| NFR-05 | TLS, JWT, `423`/`429`, аудит-лог `GET /moderation/actions` |
