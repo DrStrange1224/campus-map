@@ -107,63 +107,77 @@ skinparam defaultFontName "Segoe UI"
 
 ## Диаграмма вариантов использования
 
-```mermaid
-flowchart LR
-    USR["Пользователь"]
-    MOD["Модератор"]
-    SYS["Система"]
-    YMAPS["Яндекс.Карты<br/>внешний сервис"]
+```plantuml
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam actorStyle awesome
+skinparam defaultFontSize 11
+skinparam nodesep 8
+skinparam ranksep 22
+skinparam padding 2
+skinparam usecaseBackgroundColor #E8EEF9
+skinparam usecaseBorderColor #5B7DB1
+skinparam rectangleBackgroundColor #FBFCFE
+skinparam rectangleBorderColor #9AA7B8
 
-    subgraph BOUNDARY["Campus Map"]
-        direction TB
+actor "Пользователь" as USR
+actor "Модератор" as MOD
+actor "Система" as SYS
 
-        subgraph AUTH["Доступ и профиль"]
-            direction LR
-            UC01(["UC-01<br/>Зарегистрироваться<br/>и войти"])
-            UC02(["UC-02<br/>Заполнить профиль"])
-            UC03(["UC-03<br/>Настроить приватность"])
-        end
+rectangle "Campus Map" {
+  rectangle "Доступ и профиль" {
+    usecase "UC-01\nЗарегистрироваться и войти" as UC01
+    usecase "UC-02\nЗаполнить профиль" as UC02
+    usecase "UC-03\nНастроить приватность" as UC03
+  }
+  rectangle "Карта и поиск" {
+    usecase "UC-04\nПросмотреть карту кампуса" as UC04
+    usecase "UC-05\nНайти корпус или аудиторию" as UC05
+    usecase "UC-06\nОткрыть этаж и аудитории" as UC06
+  }
+  rectangle "Метки и обсуждение" {
+    usecase "UC-07\nСоздать метку" as UC07
+    usecase "UC-08\nФильтровать метки" as UC08
+    usecase "UC-09\nПоделиться меткой" as UC09
+    usecase "UC-10\nКомментировать метку" as UC10
+    usecase "UC-11\nПожаловаться на контент" as UC11
+  }
+  rectangle "Модерация" {
+    usecase "UC-12\nРассмотреть жалобы\nи скрыть контент" as UC12
+    usecase "UC-13\nЗаблокировать пользователя" as UC13
+  }
+  rectangle "Системные" {
+    usecase "UC-14\nДоставлять события\nв реальном времени" as UC14
+    usecase "UC-15\nАвтоматически скрывать\nконтент при жалобах" as UC15
+    usecase "UC-16\nУведомлять об упоминаниях" as UC16
+  }
+}
 
-        subgraph MAPS["Карта и поиск"]
-            direction LR
-            UC04(["UC-04<br/>Просмотреть карту<br/>кампуса"])
-            UC05(["UC-05<br/>Найти корпус<br/>или аудиторию"])
-            UC06(["UC-06<br/>Открыть этаж<br/>и аудитории"])
-        end
+USR --> UC01
+USR --> UC02
+USR --> UC03
+USR --> UC04
+USR --> UC05
+USR --> UC06
+USR --> UC07
+USR --> UC08
+USR --> UC09
+USR --> UC10
+USR --> UC11
+USR <|-- MOD
+MOD --> UC12
+MOD --> UC13
+SYS --> UC14
+SYS --> UC15
+SYS --> UC16
+UC06 .> UC04 : <<extend>>
 
-        subgraph CONTENT["Метки и обсуждение"]
-            direction LR
-            UC07(["UC-07<br/>Создать метку"])
-            UC08(["UC-08<br/>Фильтровать метки"])
-            UC09(["UC-09<br/>Поделиться меткой"])
-            UC10(["UC-10<br/>Комментировать<br/>метку"])
-            UC11(["UC-11<br/>Пожаловаться<br/>на контент"])
-        end
-
-        subgraph MODERATION["Модерация"]
-            direction LR
-            UC12(["UC-12<br/>Рассмотреть жалобы<br/>и скрыть контент"])
-            UC13(["UC-13<br/>Заблокировать<br/>пользователя"])
-        end
-
-        subgraph AUTO["Системные"]
-            direction LR
-            UC14(["UC-14<br/>Доставлять события<br/>в реальном времени"])
-            UC15(["UC-15<br/>Автоматически скрывать<br/>контент при жалобах"])
-            UC16(["UC-16<br/>Уведомлять<br/>об упоминаниях"])
-        end
-    end
-
-    USR --> UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11
-    MOD --> UC12 & UC13
-    SYS --> UC14 & UC15 & UC16
-    YMAPS --> UC04 & UC05
-
-    UC07 -.->|"«include»"| UC14
-    UC10 -.->|"«include»"| UC14
-    UC10 -.->|"«include»"| UC16
-    UC11 -.->|"«include»"| UC15
-    UC06 -.->|"«extend»"| UC04
+' Невидимые связи только для компактной компоновки дорожек
+UC03 -[hidden]-> UC12
+UC08 -[hidden]-> UC16
+@enduml
 ```
 
 Модератор — специализация пользователя: ему доступны сценарии UC-01…UC-11 и дополнительные UC-12, UC-13.
