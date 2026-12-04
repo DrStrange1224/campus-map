@@ -222,32 +222,9 @@ function resetState() {
     modal: null,
     searchQuery: '',
     privacy: { show_faculty: true, show_course: false, show_activity: false },
-    apiLog: [],
     nextMarker: 100,
     nextComment: 100
   };
-}
-
-/* ---------- Mock API log ---------- */
-function logApi(method, path, status) {
-  state.apiLog.unshift({ method: method, path: path, status: status, t: Date.now() });
-  if (state.apiLog.length > 40) state.apiLog.pop();
-  renderApiLog();
-}
-
-function renderApiLog() {
-  const box = $('#apiLog');
-  if (!box) return;
-  if (!state || !state.apiLog.length) {
-    box.innerHTML = '<div class="apilog__empty">Совершите действие — здесь появятся вызовы контракта.</div>';
-    return;
-  }
-  box.innerHTML = state.apiLog.slice(0, 14).map(function (e) {
-    const m = e.method.toLowerCase();
-    return '<div class="apilog__row"><span class="apilog__m apilog__m--' + m + '">' + esc(e.method) + '</span>' +
-      '<span class="apilog__p">' + esc(e.path) + '</span>' +
-      '<span class="apilog__s">' + (e.status === 101 ? 'event' : e.status) + '</span></div>';
-  }).join('');
 }
 
 /* ---------- Выборки ---------- */
@@ -881,7 +858,7 @@ function openMarker(id) {
   state.markerId = id;
   state.screen = 'details';
   state.modal = null;
-  logApi('GET', '/markers/' + id, 200);
+
   render();
 }
 
@@ -904,7 +881,7 @@ function publish() {
 
   if (Object.keys(errors).length) {
     d.errors = errors;
-    logApi('POST', '/markers', 422);
+
     render();
     const body = $('.screen__body');
     if (body) body.scrollTop = 0;
@@ -931,8 +908,7 @@ function publish() {
   state.markers.unshift(m);
   state.comments[m.id] = [];
   state.draft = emptyDraft();
-  logApi('POST', '/markers', 201);
-  logApi('WS', 'marker.created', 101);
+
   state.markerId = m.id;
   state.backTo = 'map';
   state.screen = 'details';
@@ -946,7 +922,7 @@ function toggleLike() {
   if (!m) return;
   m.liked = !m.liked;
   m.likes += m.liked ? 1 : -1;
-  logApi(m.liked ? 'POST' : 'DELETE', '/markers/' + m.id + '/likes', m.liked ? 201 : 204);
+
   render();
 }
 
@@ -960,8 +936,7 @@ function sendComment() {
   if (!state.comments[m.id]) state.comments[m.id] = [];
   state.comments[m.id].push({ id: 'c' + (state.nextComment++), authorId: 'me', text: text, minutesAgo: 0, parentId: null });
   m.commentsCount += 1;
-  logApi('POST', '/markers/' + m.id + '/comments', 201);
-  logApi('WS', 'comment.created', 101);
+
   render();
   showToast('Комментарий добавлен');
 }
@@ -970,8 +945,7 @@ function resolveMarker() {
   const m = stateMarker();
   if (!m) return;
   m.resolved = true;
-  logApi('POST', '/markers/' + m.id + '/resolve', 200);
-  logApi('WS', 'marker.resolved', 101);
+
   render();
   showToast('Вопрос отмечен как решённый');
 }
@@ -981,11 +955,11 @@ function submitReport() {
   const m = stateMarker();
   if (!m) return;
   m.reports = (m.reports || 0) + 1;
-  logApi('POST', '/reports', 201);
+
   state.modal = null;
   if (m.reports >= 3 && m.status === 'published') {
     m.status = 'hidden';
-    logApi('WS', 'marker.hidden', 101);
+
     showToast('3 жалобы: метка скрыта до решения модератора');
   } else {
     showToast('Жалоба отправлена модератору');
@@ -1006,8 +980,7 @@ function moderationAction(id, action) {
     moderatorId: 'me',
     minutesAgo: 0
   });
-  logApi('POST', '/moderation/actions', 201);
-  if (action === 'hide') logApi('WS', 'marker.hidden', 101);
+
   render();
   showToast(action === 'approve' ? 'Жалоба отклонена' : action === 'hide' ? 'Метка скрыта' : 'Автор заблокирован');
 }
@@ -1041,7 +1014,6 @@ function onClick(e) {
       if (screen === 'register') { state.screen = 'register'; state.backTo = 'login'; state.modal = null; render(); return; }
       if (screen === 'details') state.markerId = state.markerId || 'm1';
       go(screen);
-      if (screen === 'map') logApi('GET', '/markers?near=55.9308,37.7913&radius=' + state.filters.radius, 200);
       break;
     }
     case 'tab': {
@@ -1049,9 +1021,6 @@ function onClick(e) {
       state.screen = target;
       state.backTo = null;
       state.modal = null;
-      if (target === 'map') logApi('GET', '/markers?near=55.9308,37.7913&radius=' + state.filters.radius, 200);
-      if (target === 'notifications') logApi('GET', '/notifications?unread_only=false', 200);
-      if (target === 'profile') logApi('GET', '/users/me', 200);
       render();
       break;
     }
@@ -1059,11 +1028,11 @@ function onClick(e) {
       const u = $('#loginUser'), p = $('#loginPass');
       const username = u ? u.value.trim() : '';
       const pass = p ? p.value : '';
-      if (!username) { authError('Введите username'); logApi('POST', '/auth/login', 422); return; }
-      if (pass.length < 8) { authError('Пароль — от 8 до 72 символов (FR-02)'); logApi('POST', '/auth/login', 422); return; }
+      if (!username) { authError('Введите username'); return; }
+      if (pass.length < 8) { authError('Пароль — от 8 до 72 символов (FR-02)'); return; }
       state.user = Object.assign({}, USERS.me, { username: username, display_name: username === 'ivan_p' ? 'Иван Петров' : username });
       state.isAuth = true;
-      logApi('POST', '/auth/login', 200);
+
       go('map');
       showToast('Вы вошли как @' + username);
       break;
@@ -1075,17 +1044,17 @@ function onClick(e) {
     case 'register': {
       const u = $('#regUser'), n = $('#regName'), p = $('#regPass');
       const username = u ? u.value.trim() : '';
-      if (!/^[a-z0-9._-]{3,32}$/i.test(username)) { authError('Username: 3–32 символа, латиница, цифры, . _ -'); logApi('POST', '/auth/register', 422); return; }
-      if (!p || p.value.length < 8) { authError('Пароль — от 8 до 72 символов'); logApi('POST', '/auth/register', 422); return; }
+      if (!/^[a-z0-9._-]{3,32}$/i.test(username)) { authError('Username: 3–32 символа, латиница, цифры, . _ -'); return; }
+      if (!p || p.value.length < 8) { authError('Пароль — от 8 до 72 символов'); return; }
       state.user = Object.assign({}, USERS.me, { username: username, display_name: (n && n.value.trim()) || username });
       state.isAuth = true;
-      logApi('POST', '/auth/register', 201);
+
       go('map');
       showToast('Аккаунт создан, добро пожаловать!');
       break;
     }
     case 'logout':
-      logApi('POST', '/auth/logout', 204);
+
       state.user = Object.assign({}, USERS.me);
       state.isAuth = false;
       state.screen = 'login';
@@ -1105,7 +1074,7 @@ function onClick(e) {
     case 'open-place': {
       const p = PLACES.find(function (x) { return x.id === t.getAttribute('data-id'); });
       if (!p) return;
-      logApi('GET', '/search?q=' + encodeURIComponent(p.title), 200);
+
       go('map');
       showToast('Карта центрирована: ' + p.title);
       break;
@@ -1130,7 +1099,7 @@ function onClick(e) {
       } else {
         TYPE_KEYS.forEach(function (k) { state.filters.types[k] = (k === type); });
       }
-      logApi('GET', '/markers?type=' + (type === 'all' ? 'event,question,incident,announcement' : type), 200);
+
       render();
       break;
     }
@@ -1151,7 +1120,7 @@ function onClick(e) {
       break;
     case 'apply-filters': {
       const n = visibleMarkers().length;
-      logApi('GET', '/markers?type=' + TYPE_KEYS.filter(function (k) { return state.filters.types[k]; }).join(',') + '&sort=' + state.filters.sort, 200);
+
       go('map');
       showToast('Показано меток: ' + n);
       break;
@@ -1172,7 +1141,7 @@ function onClick(e) {
       const pairs = [['#8fb0d8', '#5b7fa8'], ['#c8b3e0', '#8f74b8'], ['#d8c3a5', '#a8895f'], ['#a9cdb5', '#6d9c7d'], ['#d8adad', '#a86f6f']];
       const pair = pairs[state.draft.photos.length % pairs.length];
       state.draft.photos.push({ c1: pair[0], c2: pair[1] });
-      logApi('POST', '/uploads/presign', 201);
+
       render();
       showToast('Фото прикреплено (mock, ' + state.draft.photos.length + '/5)');
       break;
@@ -1195,7 +1164,7 @@ function onClick(e) {
       break;
     case 'report-open':
       state.modal = { type: 'report', targetId: state.markerId, reason: null };
-      logApi('GET', '/markers/' + state.markerId, 200);
+
       render();
       break;
     case 'report-reason':
@@ -1210,7 +1179,7 @@ function onClick(e) {
       render();
       break;
     case 'share':
-      logApi('GET', '/markers/' + state.markerId, 200);
+
       if (navigator.clipboard) navigator.clipboard.writeText('https://campus-map.ru/m/' + state.markerId).catch(function () {});
       showToast('Ссылка на метку скопирована');
       break;
@@ -1218,21 +1187,21 @@ function onClick(e) {
       const n = state.notifications.find(function (x) { return x.id === t.getAttribute('data-id'); });
       if (!n) return;
       n.unread = false;
-      logApi('POST', '/notifications/' + n.id + '/read', 204);
+
       if (n.markerId) openMarker(n.markerId);
       else { render(); }
       break;
     }
     case 'notif-read-all':
       state.notifications.forEach(function (n) { n.unread = false; });
-      logApi('POST', '/notifications/read-all', 204);
+
       render();
       showToast('Все уведомления прочитаны');
       break;
     case 'privacy-toggle': {
       const key = t.getAttribute('data-key');
       state.privacy[key] = !state.privacy[key];
-      logApi('PATCH', '/users/me', 200);
+
       render();
       showToast('Настройки приватности сохранены');
       break;
@@ -1240,14 +1209,14 @@ function onClick(e) {
     case 'set-role': {
       const role = t.getAttribute('data-role');
       state.user.role = role;
-      logApi('PATCH', '/users/me', 200);
+
       render();
       showToast(role === 'moderator' ? 'Демо: включена роль модератора' : 'Демо: роль студента');
       break;
     }
     case 'goto-moderation':
       if (state.user.role !== 'moderator') { showToast('Доступно только модератору'); return; }
-      logApi('GET', '/moderation/queue?status=pending', 200);
+
       go('moderation', 'profile');
       break;
     case 'mod-approve':
@@ -1264,8 +1233,7 @@ function onClick(e) {
       if (!m) return;
       m.status = 'hidden';
       state.audit.unshift({ id: 'a' + Date.now(), action: 'hide', target: '«' + m.text.slice(0, 46) + '»', moderatorId: 'me', minutesAgo: 0 });
-      logApi('POST', '/moderation/actions', 201);
-      logApi('WS', 'marker.hidden', 101);
+
       render();
       showToast('Метка скрыта');
       break;
@@ -1274,7 +1242,7 @@ function onClick(e) {
       const m = stateMarker();
       if (!m) return;
       state.audit.unshift({ id: 'a' + Date.now(), action: 'block', target: userById(m.authorId).display_name, moderatorId: 'me', minutesAgo: 0 });
-      logApi('POST', '/moderation/actions', 201);
+
       render();
       showToast('Автор заблокирован');
       break;
@@ -1310,7 +1278,7 @@ function onChange(e) {
   if (t.id === 'radiusRange') {
     state.filters.radius = [100, 300, 1000][Number(t.value)] || 300;
     render();
-    logApi('GET', '/markers?near=55.9308,37.7913&radius=' + state.filters.radius, 200);
+
   } else if (t.id === 'sortSelect') {
     state.filters.sort = t.value;
     render();
@@ -1359,7 +1327,7 @@ function scheduleRealtime() {
     state.markers.unshift(m);
     state.comments[m.id] = [];
     pushNotification({ kind: 'marker', icon: 'info', color: '#27ae60', title: 'Новая метка: Кофе-поинт', sub: 'Корпус Б · только что', markerId: m.id });
-    logApi('WS', 'marker.created', 101);
+
     if (state.screen === 'map' || state.screen === 'notifications' || state.screen === 'filters') render();
     if (state.isAuth) showToast('Новая метка: «Кофе-поинт у корпуса Б»');
     setTimeout(function () { m.isNew = false; }, 7000);
@@ -1373,7 +1341,7 @@ function scheduleRealtime() {
     state.comments.m1.push({ id: 'c' + (state.nextComment++), authorId: 'anna', text: 'Возьмите пледы, вечером будет прохладно.', minutesAgo: 0, parentId: null });
     target.commentsCount = (target.commentsCount || 0) + 1;
     pushNotification({ kind: 'comment', icon: 'comment', color: '#2f80ed', title: 'Ответ: Campus Concert', sub: '«Возьмите пледы…» · Анна К.', markerId: 'm1' });
-    logApi('WS', 'comment.created', 101);
+
     if (state.screen === 'map' || state.screen === 'notifications' || state.screen === 'filters' || state.screen === 'details') render();
     if (state.isAuth) showToast('Анна К. ответила в «Campus Concert»');
   }, 22000);
@@ -1396,7 +1364,6 @@ function onKeyDown(e) {
 /* ---------- Старт ---------- */
 resetState();
 render();
-logApi('GET', '/markers?near=55.9308,37.7913&radius=300', 200);
 
 document.addEventListener('click', onClick);
 document.addEventListener('click', onPickMap);
@@ -1404,4 +1371,3 @@ document.addEventListener('input', onInput);
 document.addEventListener('change', onChange);
 document.addEventListener('keydown', onKeyDown);
 scheduleRealtime();
-
