@@ -353,6 +353,7 @@ erDiagram
         timestamptz question_deadline "nullable"
         boolean incident_is_dangerous "nullable"
         timestamptz resolved_at "nullable"
+        timestamptz expires_at "вычисляется сервером по типу"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -442,6 +443,30 @@ erDiagram
 
 Геометрия хранится в PostGIS (SRID 4326). Жалоба полиморфна: заполнен ровно один из `marker_id` / `comment_id`. Оценка уникальна в пределах пары `(marker_id, user_id)` — повторный лайк снимает предыдущий (FR-16).
 
+### Срок жизни меток (expire time)
+
+Метки описывают события и ситуации, которые быстро теряют актуальность. Если показывать их на карте бессрочно, карта превращается в свалку, а фильтр «рядом со мной» перестаёт быть полезным. При этом FR-13 требует хранить историю не менее семестра и давать доступ к архиву. Поэтому срок жизни — это не удаление, а момент, после которого метка перестаёт попадать в live-слой карты и остаётся в архиве.
+
+`expires_at` вычисляется сервером при создании и при изменении полей типа; клиент не может задать его напрямую.
+
+| Тип | Отсчёт | TTL | Пример |
+|---|---|---|---|
+| `event` | `event_starts_at` | 24 ч | метка о переносе пары исчезает на следующий день |
+| `question` | `question_deadline` | 7 дней | вопрос доступен для ответов ещё неделю после дедлайна |
+| `incident` | `created_at` | 24 ч | происшествие актуально в течение суток |
+| `announcement` | `created_at` | 14 дней | объявление живёт две недели |
+
+Правила:
+
+- `GET /markers` по умолчанию возвращает только неистёкшие метки; для архива клиент передаёт `include_expired=true` (FR-13).
+- `GET /markers/{id}` отдаёт истёкшую метку с `is_expired = true`, чтобы работали deep link и share (FR-14).
+- Истёкшая метка доступна только для чтения: новые комментарии, лайки и жалобы отклоняются с `409 MARKER_EXPIRED`.
+- Фоновая задача раз в минуту публикует `marker.expired` в комнаты `map:*` и `marker:{id}`; клиенты убирают метку с карты. Если событие потеряно, `resync`/`GET /markers` её уже не вернут.
+- Записи не удаляются по `expires_at`: срок хранения истории — не менее семестра (FR-13); очистка и анонимизация выполняются отдельной задачей после периода хранения.
+- Частичный индекс `(expires_at) WHERE status = 'published'` ускоряет выборку live-слоя.
+
+TTL вынесены в конфигурацию (`MARKER_TTL_EVENT_H`, `MARKER_TTL_QUESTION_D` и т. д.), чтобы менять их без релиза.
+
 ## Контракты API и форматы данных
 
 Раздел фиксирует внешний контракт между клиентом и бэкендом: транспортные соглашения, форматы данных, сигнатуры методов и правила realtime-обмена. Источник истины — OpenAPI-спецификация, генерируемая из DTO; таблицы ниже описывают тот же контракт в читаемом виде.
@@ -506,7 +531,7 @@ type SortOrder = 'recent' | 'top' | 'distance';
 
 type RealtimeEventType =
   | 'marker.created' | 'marker.updated' | 'marker.hidden' | 'marker.resolved'
-  | 'marker.likes_updated' | 'comment.created' | 'comment.hidden'
+  | 'marker.expired' | 'marker.likes_updated' | 'comment.created' | 'comment.hidden'
   | 'notification.mention' | 'user.blocked' | 'resync_required';
 
 interface Page<T> {
@@ -564,6 +589,8 @@ interface MarkerDto {
   question_deadline: Timestamp | null;
   incident_is_dangerous: boolean | null;
   resolved_at: Timestamp | null;
+  expires_at: Timestamp;         // вычисляется сервером по типу
+  is_expired: boolean;           // expires_at <= now()
   likes_count: number;
   liked_by_me: boolean;
   comments_count: number;
@@ -771,6 +798,7 @@ interface AuthResult {
 | `author_id` | `Uuid` | метки конкретного автора |
 | `sort` | `recent \| top \| distance` | `distance` требует `near` |
 | `include_hidden` | `boolean` | только модератор: показать скрытые метки |
+| `include_expired` | `boolean` | архив: включить истёкшие метки (по умолчанию `false`) |
 
 ```json
 // POST /markers  (Idempotency-Key: 9f1c...)
@@ -800,6 +828,8 @@ interface AuthResult {
   "question_deadline": null,
   "incident_is_dangerous": null,
   "resolved_at": null,
+  "expires_at": "2026-11-21T09:00:00Z",
+  "is_expired": false,
   "likes_count": 0,
   "liked_by_me": false,
   "comments_count": 0,
@@ -820,7 +850,7 @@ interface AuthResult {
 
 Общие ограничения: `text` 1–2000 символов, `photos` ≤ 5, `location` обязательна. `type` после публикации не меняется (`422 TYPE_IMMUTABLE`, FR-09).
 
-Правила видимости: `published` — всем авторизованным; `hidden` — автору и модераторам с пометкой «скрыто»; `deleted` — только модераторам в аудит-логе. Для остальных `hidden`/`deleted` отдаётся `404 MARKER_NOT_FOUND`, чтобы не раскрывать факт существования контента.
+Правила видимости: `published` — всем авторизованным; `hidden` — автору и модераторам с пометкой «скрыто»; `deleted` — только модераторам в аудит-логе. Для остальных `hidden`/`deleted` отдаётся `404 MARKER_NOT_FOUND`, чтобы не раскрывать факт существования контента. `expires_at` — не статус, а вычисляемый признак: истёкшая метка остаётся `published` для архива и прямой ссылки, но не попадает в live-ленту и на карту без `include_expired=true`.
 
 ### Комментарии
 
@@ -918,6 +948,7 @@ interface AuthResult {
 | `marker.updated` | `{ marker: MarkerDto, changed_fields: string[] }` | `map:*`, `marker:{id}` |
 | `marker.hidden` | `{ marker_id, reason: 'moderation' \| 'auto_reports' }` | `map:*`, `marker:{id}` |
 | `marker.resolved` | `{ marker_id, resolved_at }` | `map:*`, `marker:{id}` |
+| `marker.expired` | `{ marker_id, expires_at }` | `map:*`, `marker:{id}` |
 | `marker.likes_updated` | `{ marker_id, likes_count }` | `marker:{id}` |
 | `comment.created` | `CommentDto` | `marker:{id}` |
 | `comment.hidden` | `{ comment_id, marker_id }` | `marker:{id}` |
@@ -951,6 +982,7 @@ interface ListMarkersQuery extends PageQuery {
   author_id?: Uuid;
   sort?: SortOrder;
   include_hidden?: boolean;
+  include_expired?: boolean;
 }
 
 interface UpdateProfileInput {
@@ -1085,6 +1117,7 @@ interface DomainEvent<T = unknown> {
 | 404 | `MARKER_NOT_FOUND` / `COMMENT_NOT_FOUND` | объект отсутствует или скрыт от зрителя |
 | 409 | `USERNAME_TAKEN` | username занят (FR-01) |
 | 409 | `ALREADY_REPORTED` | повторная жалоба на тот же объект (FR-17) |
+| 409 | `MARKER_EXPIRED` | попытка комментировать, лайкнуть или пожаловаться на истёкшую метку |
 | 422 | `VALIDATION_ERROR` | поля не прошли проверку, `fields[]` содержит детали |
 | 422 | `WEAK_PASSWORD` | пароль короче 8 символов или совпадает с username (FR-02) |
 | 422 | `TYPE_IMMUTABLE` | попытка изменить тип метки (FR-09) |
