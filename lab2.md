@@ -285,160 +285,170 @@ stop
 
 ## Модель данных (ER-диаграмма)
 
-```mermaid
-erDiagram
-    USER {
-        uuid id PK
-        string username UK
-        string password_hash
-        string display_name
-        string faculty
-        int course
-        string avatar_url
-        string role "student | moderator | official | admin"
-        jsonb privacy_settings
-        boolean is_blocked
-        timestamptz created_at
-        timestamptz updated_at
-    }
+```plantuml
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam ArrowColor #4A4A4A
+skinparam entityBackgroundColor #F7F9FC
+skinparam entityBorderColor #5B7DB1
+hide circle
+skinparam nodesep 24
+skinparam ranksep 40
 
-    SESSION {
-        uuid id PK
-        uuid user_id FK
-        string refresh_token_hash
-        timestamptz expires_at
-        timestamptz revoked_at "nullable"
-        timestamptz created_at
-    }
+entity USER {
+  id : uuid <<PK>>
+  username : string <<UK>>
+  password_hash : string
+  display_name : string
+  faculty : string
+  course : int
+  avatar_url : string
+  role : student | moderator | official | admin
+  privacy_settings : jsonb
+  is_blocked : boolean
+  created_at : timestamptz
+  updated_at : timestamptz
+}
 
-    BUILDING {
-        uuid id PK
-        string name
-        string address
-        geometry outline "Polygon, SRID 4326"
-    }
+entity SESSION {
+  id : uuid <<PK>>
+  user_id : uuid <<FK>>
+  refresh_token_hash : string
+  expires_at : timestamptz
+  revoked_at : timestamptz, nullable
+  created_at : timestamptz
+}
 
-    FLOOR {
-        uuid id PK
-        uuid building_id FK
-        int level
-        string plan_url
-    }
+entity BUILDING {
+  id : uuid <<PK>>
+  name : string
+  address : string
+  outline : geometry, Polygon, SRID 4326
+}
 
-    ROOM {
-        uuid id PK
-        uuid floor_id FK
-        string number
-        string name
-        geometry location "Point, SRID 4326"
-    }
+entity FLOOR {
+  id : uuid <<PK>>
+  building_id : uuid <<FK>>
+  level : int
+  plan_url : string
+}
 
-    POI {
-        uuid id PK
-        uuid building_id FK "nullable"
-        uuid floor_id FK "nullable"
-        string name
-        string category
-        geometry location "Point, SRID 4326"
-    }
+entity ROOM {
+  id : uuid <<PK>>
+  floor_id : uuid <<FK>>
+  number : string
+  name : string
+  location : geometry, Point, SRID 4326
+}
 
-    MARKER {
-        uuid id PK
-        uuid author_id FK
-        string type "event | question | incident | announcement"
-        string text
-        geometry location "Point, SRID 4326"
-        string status "published | hidden | deleted"
-        timestamptz event_starts_at "nullable"
-        timestamptz question_deadline "nullable"
-        boolean incident_is_dangerous "nullable"
-        timestamptz resolved_at "nullable"
-        timestamptz expires_at "вычисляется сервером по типу"
-        timestamptz created_at
-        timestamptz updated_at
-    }
+entity POI {
+  id : uuid <<PK>>
+  building_id : uuid <<FK>>, nullable
+  floor_id : uuid <<FK>>, nullable
+  name : string
+  category : string
+  location : geometry, Point, SRID 4326
+}
 
-    MARKER_PHOTO {
-        uuid id PK
-        uuid marker_id FK
-        string storage_key
-        int sort_order
-        timestamptz created_at
-    }
+entity MARKER {
+  id : uuid <<PK>>
+  author_id : uuid <<FK>>
+  type : event | question | incident | announcement
+  text : string
+  location : geometry, Point, SRID 4326
+  status : published | hidden | deleted
+  event_starts_at : timestamptz, nullable
+  question_deadline : timestamptz, nullable
+  incident_is_dangerous : boolean, nullable
+  resolved_at : timestamptz, nullable
+  expires_at : timestamptz, вычисляется сервером по типу
+  created_at : timestamptz
+  updated_at : timestamptz
+}
 
-    MARKER_VOTE {
-        uuid id PK
-        uuid marker_id FK
-        uuid user_id FK
-        timestamptz created_at
-    }
+entity MARKER_PHOTO {
+  id : uuid <<PK>>
+  marker_id : uuid <<FK>>
+  storage_key : string
+  sort_order : int
+  created_at : timestamptz
+}
 
-    COMMENT {
-        uuid id PK
-        uuid marker_id FK
-        uuid author_id FK
-        uuid parent_id FK "nullable"
-        string text
-        string status "published | hidden | deleted"
-        timestamptz created_at
-    }
+entity MARKER_VOTE {
+  id : uuid <<PK>>
+  marker_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  created_at : timestamptz
+}
 
-    NOTIFICATION {
-        uuid id PK
-        uuid user_id FK "получатель"
-        uuid actor_id FK "nullable"
-        string type "mention | reply | moderation"
-        uuid marker_id FK "nullable"
-        uuid comment_id FK "nullable"
-        boolean is_read
-        timestamptz created_at
-    }
+entity COMMENT {
+  id : uuid <<PK>>
+  marker_id : uuid <<FK>>
+  author_id : uuid <<FK>>
+  parent_id : uuid <<FK>>, nullable
+  text : string
+  status : published | hidden | deleted
+  created_at : timestamptz
+}
 
-    REPORT {
-        uuid id PK
-        uuid reporter_id FK
-        uuid marker_id FK "nullable; ровно одно из двух"
-        uuid comment_id FK "nullable; ровно одно из двух"
-        string reason
-        string status "pending | resolved | rejected"
-        timestamptz created_at
-    }
+entity NOTIFICATION {
+  id : uuid <<PK>>
+  user_id : uuid <<FK>>, получатель
+  actor_id : uuid <<FK>>, nullable
+  type : mention | reply | moderation
+  marker_id : uuid <<FK>>, nullable
+  comment_id : uuid <<FK>>, nullable
+  is_read : boolean
+  created_at : timestamptz
+}
 
-    MODERATION_ACTION {
-        uuid id PK
-        uuid moderator_id FK
-        uuid report_id FK "nullable"
-        string target_type "marker | comment | user"
-        uuid target_id
-        string action "approve | hide | delete | block | unblock"
-        string reason
-        timestamptz created_at
-    }
+entity REPORT {
+  id : uuid <<PK>>
+  reporter_id : uuid <<FK>>
+  marker_id : uuid <<FK>>, nullable, ровно одно из двух
+  comment_id : uuid <<FK>>, nullable, ровно одно из двух
+  reason : string
+  status : pending | resolved | rejected
+  created_at : timestamptz
+}
 
-    USER ||--o{ SESSION : "открывает"
-    USER ||--o{ MARKER : "создаёт"
-    USER ||--o{ COMMENT : "пишет"
-    USER ||--o{ MARKER_VOTE : "оценивает"
-    USER ||--o{ NOTIFICATION : "получает"
-    USER ||--o{ REPORT : "подаёт"
-    USER ||--o{ MODERATION_ACTION : "выполняет"
+entity MODERATION_ACTION {
+  id : uuid <<PK>>
+  moderator_id : uuid <<FK>>
+  report_id : uuid <<FK>>, nullable
+  target_type : marker | comment | user
+  target_id : uuid
+  action : approve | hide | delete | block | unblock
+  reason : string
+  created_at : timestamptz
+}
 
-    BUILDING ||--o{ FLOOR : "содержит"
-    FLOOR ||--o{ ROOM : "содержит"
-    BUILDING |o--o{ POI : "имеет"
-    FLOOR |o--o{ POI : "имеет"
+USER ||--o{ SESSION : открывает
+USER ||--o{ MARKER : создаёт
+USER ||--o{ COMMENT : пишет
+USER ||--o{ MARKER_VOTE : оценивает
+USER ||--o{ NOTIFICATION : получает
+USER ||--o{ REPORT : подаёт
+USER ||--o{ MODERATION_ACTION : выполняет
 
-    MARKER ||--o{ MARKER_PHOTO : "имеет"
-    MARKER ||--o{ MARKER_VOTE : "получает оценки"
-    MARKER ||--o{ COMMENT : "обсуждается в"
-    MARKER |o--o{ REPORT : "обжалуется"
-    MARKER |o--o{ NOTIFICATION : "вызывает"
+BUILDING ||--o{ FLOOR : содержит
+FLOOR ||--o{ ROOM : содержит
+BUILDING |o--o{ POI : имеет
+FLOOR |o--o{ POI : имеет
 
-    COMMENT |o--o{ COMMENT : "ответ на"
-    COMMENT |o--o{ REPORT : "обжалуется"
-    COMMENT |o--o{ NOTIFICATION : "вызывает"
+MARKER ||--o{ MARKER_PHOTO : имеет
+MARKER ||--o{ MARKER_VOTE : получает оценки
+MARKER ||--o{ COMMENT : обсуждается в
+MARKER |o--o{ REPORT : обжалуется
+MARKER |o--o{ NOTIFICATION : вызывает
 
-    REPORT |o--o{ MODERATION_ACTION : "приводит к"
+COMMENT |o--o{ COMMENT : ответ на
+COMMENT |o--o{ REPORT : обжалуется
+COMMENT |o--o{ NOTIFICATION : вызывает
+
+REPORT |o--o{ MODERATION_ACTION : приводит к
+@enduml
 ```
 
 Геометрия хранится в PostGIS (SRID 4326). Жалоба полиморфна: заполнен ровно один из `marker_id` / `comment_id`. Оценка уникальна в пределах пары `(marker_id, user_id)` — повторный лайк снимает предыдущий (FR-16).
