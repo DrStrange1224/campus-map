@@ -41,6 +41,10 @@ export class AppConfigService {
     return this.config.getOrThrow<string>('UPLOAD_PUBLIC_URL').replace(/\/+$/, '');
   }
 
+  get realtimePublicUrl(): string {
+    return this.config.getOrThrow<string>('REALTIME_PUBLIC_URL').trim();
+  }
+
   get corsOrigins(): string[] {
     return this.config
       .getOrThrow<string>('CORS_ORIGINS')

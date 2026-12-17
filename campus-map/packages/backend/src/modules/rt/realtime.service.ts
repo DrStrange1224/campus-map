@@ -1,16 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
-import type {
-  DomainEvent,
-  RealtimeEventPayload,
-  RealtimeEventPayloads,
-  RealtimeEventType,
-  RealtimeRoom,
+import {
+  REALTIME_POLICY,
+  type DomainEvent,
+  type RealtimeEventPayload,
+  type RealtimeEventPayloads,
+  type RealtimeEventType,
+  type RealtimeRoom,
 } from '@campus-map/shared';
 import { DatabaseService } from '../../database/database.service';
 
 export type RealtimeEventListener = (event: DomainEvent) => void;
+
+export type ResumeResult =
+  | { kind: 'events'; events: DomainEvent[] }
+  | { kind: 'resync_required'; last_available_seq: number };
 
 /**
  * Хранит доменные события в БД (монотонный seq для resume) и рассылает их
@@ -90,5 +95,45 @@ export class RealtimeService {
       'SELECT max(seq) AS seq FROM realtime_events',
     );
     return Number(result.rows[0]?.seq ?? 0);
+  }
+
+  /**
+   * Возвращает пропущенные события после sinceSeq либо признак resync_required,
+   * если sinceSeq старше буфера (15 минут и не менее 10 000 последних событий).
+   */
+  async resume(sinceSeq: number): Promise<ResumeResult> {
+    const windowResult = await this.db.query<{
+      min_seq: string | number | null;
+      max_seq: string | number | null;
+    }>(
+      `WITH last_events AS (
+         SELECT seq FROM realtime_events ORDER BY seq DESC LIMIT $1::int
+       ),
+       retained AS (
+         SELECT seq FROM realtime_events
+         WHERE occurred_at >= now() - ($2::double precision * interval '1 millisecond')
+         UNION
+         SELECT seq FROM last_events
+       )
+       SELECT min(seq) AS min_seq, max(seq) AS max_seq FROM retained`,
+      [
+        REALTIME_POLICY.sequenceBufferMinEvents,
+        REALTIME_POLICY.sequenceBufferTtlMs,
+      ],
+    );
+    const row = windowResult.rows[0];
+    if (row?.min_seq == null || row.max_seq == null) {
+      return { kind: 'events', events: [] };
+    }
+    const minSeq = Number(row.min_seq);
+    const maxSeq = Number(row.max_seq);
+    if (sinceSeq > maxSeq || sinceSeq < minSeq - 1) {
+      return { kind: 'resync_required', last_available_seq: maxSeq };
+    }
+    if (sinceSeq === maxSeq) {
+      return { kind: 'events', events: [] };
+    }
+    const events = await this.eventsSince(sinceSeq, maxSeq - sinceSeq);
+    return { kind: 'events', events };
   }
 }

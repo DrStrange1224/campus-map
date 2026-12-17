@@ -39,6 +39,7 @@ describe('UsersService', () => {
     const repo = {
       findById: vi.fn(),
       update: vi.fn(),
+      updateRole: vi.fn(),
     };
     const service = new UsersService(repo as unknown as UsersRepository);
     return { repo, service };
@@ -145,9 +146,7 @@ describe('UsersService', () => {
 
   it('назначает роль только администратор', async () => {
     const { repo, service } = createService();
-    repo.update = repo.update as unknown;
-    const updateRole = vi.fn().mockResolvedValue(makeUser({ role: 'official' }));
-    (repo as unknown as { updateRole: typeof updateRole }).updateRole = updateRole;
+    repo.updateRole.mockResolvedValue(makeUser({ role: 'official' }));
 
     await expect(
       service.changeRole(viewer, viewer.id, 'official'),
@@ -158,7 +157,7 @@ describe('UsersService', () => {
       viewer.id,
       'official',
     );
-    expect(updateRole).toHaveBeenCalledWith(viewer.id, 'official');
+    expect(repo.updateRole).toHaveBeenCalledWith(viewer.id, 'official');
     expect(result.is_official).toBe(true);
     expect(result.role).toBe('official');
   });

@@ -19,6 +19,8 @@ export const envSchema = z.object({
   UPLOAD_DIR: z.string().min(1).default('uploads'),
   /** Публичный базовый URL файлов; пусто — относительные ссылки /api/v1/uploads/... */
   UPLOAD_PUBLIC_URL: z.string().default(''),
+  /** Публичный WebSocket URL; пусто — вычисляется из HOST/PORT (ws://host:port/ws). */
+  REALTIME_PUBLIC_URL: z.string().default(''),
 });
 
 export type Env = z.infer<typeof envSchema>;
