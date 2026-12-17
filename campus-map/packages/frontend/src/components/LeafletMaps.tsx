@@ -236,15 +236,21 @@ export function CampusMap({ markers, buildings, pois, focus, onMarkerClick, onMa
       const outer = rings[0];
       if (!outer || outer.length < 3) continue;
       const latLngs = outer.map(([lon, lat]) => [lat ?? 0, lon ?? 0] as [number, number]);
-      L.polygon(latLngs, {
+      const noPlan = building.floors_count === 0;
+      const label = noPlan
+        ? `${building.name} · ${t('buildings.planUnavailable')}`
+        : building.name;
+      const polygon = L.polygon(latLngs, {
         color: '#64748b',
         weight: 1.5,
         fillColor: '#dbe4ee',
         fillOpacity: 0.45,
-        interactive: false,
+        interactive: true,
       }).addTo(layer);
+      // Контур корпуса с подписью; для зданий без плана — пометка «план недоступен» (FR-20).
+      polygon.bindTooltip(escapeHtml(label), { sticky: true, direction: 'top' });
     }
-  }, [buildings]);
+  }, [buildings, t]);
 
   // Перерисовываем маркеры/кластеры при изменении списка или языка (aria-подписи кластеров).
   useEffect(() => {

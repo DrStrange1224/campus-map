@@ -161,10 +161,21 @@ export function BuildingsScreen({
                 {floorsLoading ? (
                   <p className="hint">{t('common.loading')}</p>
                 ) : floors && floors.length === 0 ? (
-                  <div className="banner banner--info">
-                    <Icon name="info" size={15} />
-                    <span>{t('buildings.noFloors')}</span>
-                  </div>
+                  <>
+                    <div className="floorplan">
+                      <div
+                        className="floorplan__fallback"
+                        role="img"
+                        aria-label={`${selectedBuilding.name}: ${t('buildings.planUnavailable')}`}
+                      >
+                        <span className="floorplan__fallback-ic" aria-hidden="true">
+                          <Icon name="building" size={24} />
+                        </span>
+                        <span>{t('buildings.planUnavailable')}</span>
+                      </div>
+                    </div>
+                    <p className="hint">{t('buildings.noFloors')}</p>
+                  </>
                 ) : floors ? (
                   <div className="seg floor-seg" role="group" aria-label={t('buildings.floorsTitle')}>
                     {floors.map((floor) => {
