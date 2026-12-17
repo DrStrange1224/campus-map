@@ -260,6 +260,18 @@ h1, h2, h3, h4, p { margin: 0; }
 @keyframes pop { from { transform: scale(.2); } to { transform: scale(1); } }
 @keyframes ping { from { width: 38px; height: 38px; opacity: .75; } to { width: 88px; height: 88px; opacity: 0; } }
 
+.leaflet-poi { background: transparent; border: 0; }
+.poi-dot {
+  width: 26px; height: 26px; border-radius: 8px;
+  background: #ffffff; color: #1f5fbf;
+  display: grid; place-items: center;
+  border: 1.5px solid #b9d3f2;
+  box-shadow: 0 3px 9px rgba(18, 26, 40, .22);
+}
+.leaflet-poi:hover .poi-dot { background: #f3f8ff; }
+.leaflet-poi:focus-visible { outline: none; }
+.leaflet-poi:focus-visible .poi-dot { outline: 3px solid rgba(31, 95, 191, .65); outline-offset: 2px; }
+
 .leaflet-cluster { background: transparent; border: 0; }
 .cluster {
   width: 44px; height: 44px; border-radius: 50%;

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import type { BuildingDto, MarkerDto, MarkerType } from '@campus-map/shared';
+import type { BuildingDto, MarkerDto, MarkerType, PoiDto } from '@campus-map/shared';
 import { Icon } from '../components/Icon';
 import { CampusMap } from '../components/LeafletMaps';
 import { MarkerRow } from '../components/ui';
@@ -13,6 +13,7 @@ import { nearestPlaceName } from '../utils/places';
 interface MapScreenProps {
   markers: MarkerDto[];
   buildings: BuildingDto[];
+  pois: PoiDto[];
   filters: MapFilters;
   focus: MapFocus | null;
   realtimeStatus: RealtimeStatus;
@@ -38,6 +39,7 @@ const STATUS_KEYS: Record<RealtimeStatus, TranslationKey> = {
 export function MapScreen({
   markers,
   buildings,
+  pois,
   filters,
   focus,
   realtimeStatus,
@@ -134,6 +136,7 @@ export function MapScreen({
           <CampusMap
             markers={markers}
             buildings={buildings}
+            pois={pois}
             focus={focus}
             onMarkerClick={onOpenMarker}
             onMapBackgroundClick={() => setSheetOpen(false)}

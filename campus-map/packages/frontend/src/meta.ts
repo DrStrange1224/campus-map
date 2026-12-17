@@ -26,6 +26,20 @@ export const ROLE_KEYS: Record<Role, TranslationKey> = {
   admin: 'roles.admin',
 };
 
+/** Подписи категорий точек интереса (FR-05). */
+export const POI_CATEGORY_KEYS: Record<string, TranslationKey> = {
+  canteen: 'poi.canteen',
+  library: 'poi.library',
+  sport: 'poi.sport',
+  cafe: 'poi.cafe',
+  entrance: 'poi.entrance',
+  atm: 'poi.atm',
+};
+
+export function poiCategoryKey(category: string): TranslationKey {
+  return POI_CATEGORY_KEYS[category] ?? 'poi.other';
+}
+
 export function typeLabelKey(type: MarkerType): TranslationKey {
   return `type.${type}` as TranslationKey;
 }

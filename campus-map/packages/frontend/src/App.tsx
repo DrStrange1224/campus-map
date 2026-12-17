@@ -9,6 +9,7 @@ import {
   type MarkerType,
   type MeDto,
   type NotificationDto,
+  type PoiDto,
   type RealtimeEventMessage,
   type RealtimeEventPayloads,
   type RealtimeRoom,
@@ -75,6 +76,7 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const [screen, setScreen] = useState<Screen>('login');
   const [buildings, setBuildings] = useState<BuildingDto[]>([]);
+  const [pois, setPois] = useState<PoiDto[]>([]);
   const [markers, setMarkers] = useState<MarkerDto[]>([]);
   const markersRef = useRef(markers);
   markersRef.current = markers;
@@ -217,6 +219,26 @@ export default function App() {
       cancelled = true;
     };
   }, [meId, showToast]);
+
+  // Точки интереса кампуса для карты (FR-05).
+  useEffect(() => {
+    if (!meId) {
+      setPois([]);
+      return;
+    }
+    let cancelled = false;
+    api.geo
+      .pois({ limit: PAGINATION.maxLimit })
+      .then((page) => {
+        if (!cancelled) setPois(page.items);
+      })
+      .catch(() => {
+        // Без POI карта остаётся рабочей — тихо игнорируем ошибку.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [meId]);
 
   // Метки перезагружаются при смене фильтров, языка или состава пользователей.
   useEffect(() => {
@@ -721,6 +743,7 @@ export default function App() {
     <MapScreen
       markers={markers}
       buildings={buildings}
+      pois={pois}
       filters={filters}
       focus={mapFocus}
       realtimeStatus={realtimeStatus}

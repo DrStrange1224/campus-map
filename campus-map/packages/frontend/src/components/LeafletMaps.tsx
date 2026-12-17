@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
-import type { BuildingDto, MarkerDto, PointDto } from '@campus-map/shared';
-import { MARKER_META } from '../meta';
+import type { BuildingDto, MarkerDto, PoiDto, PointDto } from '@campus-map/shared';
+import { MARKER_META, poiCategoryKey } from '../meta';
 import type { Translate } from '../i18n';
 import type { MapFocus } from '../types';
 import { CAMPUS_CENTER } from '../api/mockData';
@@ -23,6 +23,26 @@ function escapeHtml(value: string): string {
   );
 }
 
+const POI_ICONS: Record<string, Parameters<typeof iconHtml>[0]> = {
+  canteen: 'star',
+  library: 'building',
+  sport: 'locate',
+  cafe: 'star',
+  entrance: 'pin',
+  atm: 'pin',
+};
+
+function poiIcon(category: string): L.DivIcon {
+  const icon = POI_ICONS[category] ?? 'pin';
+  return L.divIcon({
+    className: 'leaflet-poi',
+    html: `<span class="poi-dot">${iconHtml(icon, 15)}</span>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -12],
+  });
+}
+
 function pinIcon(type: MarkerDto['type'], isNew: boolean): L.DivIcon {
   const meta = MARKER_META[type];
   return L.divIcon({
@@ -37,6 +57,7 @@ function pinIcon(type: MarkerDto['type'], isNew: boolean): L.DivIcon {
 interface CampusMapProps {
   markers: MarkerDto[];
   buildings: BuildingDto[];
+  pois: PoiDto[];
   focus: MapFocus | null;
   onMarkerClick: (id: string) => void;
   onMapBackgroundClick?: () => void;
@@ -48,11 +69,12 @@ interface CampusMapProps {
  * Клики по меткам открывают карточку (FR-14), фокус из поиска центрирует карту (FR-06).
  * Поддерживает 2 подложки (схема/спутник) и кластеризацию меток при зуме (FR-05).
  */
-export function CampusMap({ markers, buildings, focus, onMarkerClick, onMapBackgroundClick, t }: CampusMapProps) {
+export function CampusMap({ markers, buildings, pois, focus, onMarkerClick, onMapBackgroundClick, t }: CampusMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerLayerRef = useRef<L.LayerGroup | null>(null);
   const buildingLayerRef = useRef<L.LayerGroup | null>(null);
+  const poiLayerRef = useRef<L.LayerGroup | null>(null);
   const schemeLayerRef = useRef<L.TileLayer | null>(null);
   const satelliteLayerRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<MarkerDto[]>(markers);
@@ -85,6 +107,7 @@ export function CampusMap({ markers, buildings, focus, onMarkerClick, onMapBackg
       attribution: SAT_ATTRIBUTION,
     });
     markerLayerRef.current = L.layerGroup().addTo(map);
+    poiLayerRef.current = L.layerGroup().addTo(map);
     buildingLayerRef.current = L.layerGroup().addTo(map);
     map.on('click', () => backgroundClickRef.current?.());
     mapRef.current = map;
@@ -184,6 +207,7 @@ export function CampusMap({ markers, buildings, focus, onMarkerClick, onMapBackg
       map.remove();
       mapRef.current = null;
       markerLayerRef.current = null;
+      poiLayerRef.current = null;
       buildingLayerRef.current = null;
       schemeLayerRef.current = null;
       satelliteLayerRef.current = null;
@@ -226,6 +250,28 @@ export function CampusMap({ markers, buildings, focus, onMarkerClick, onMapBackg
   useEffect(() => {
     renderMarkersRef.current?.();
   }, [markers, t]);
+
+  // Точки интереса кампуса (FR-05): отдельный слой с подписями и категорией.
+  useEffect(() => {
+    const layer = poiLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    for (const poi of pois) {
+      const marker = L.marker([poi.location.lat, poi.location.lon], {
+        icon: poiIcon(poi.category),
+        keyboard: true,
+        title: poi.name,
+        alt: poi.name,
+        zIndexOffset: 200,
+        riseOnHover: true,
+      });
+      const category = escapeHtml(t(poiCategoryKey(poi.category)));
+      marker.bindPopup(
+        `<div class="leaflet-popup-card"><b>${escapeHtml(poi.name)}</b><span>${category}</span></div>`,
+      );
+      marker.addTo(layer);
+    }
+  }, [pois, t]);
 
   useEffect(() => {
     const map = mapRef.current;
