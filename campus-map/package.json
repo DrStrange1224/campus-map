@@ -1,0 +1,24 @@
+{
+  "name": "campus-map",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monorepo интерактивной карты студенческого городка: shared-контракты, бэкенд и фронтенд",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @campus-map/shared && npm run build -w @campus-map/backend && npm run build -w @campus-map/frontend",
+    "typecheck": "npm run build -w @campus-map/shared && npm run typecheck -w @campus-map/shared && npm run typecheck -w @campus-map/backend && npm run typecheck -w @campus-map/frontend",
+    "test": "npm run test -w @campus-map/shared",
+    "clean": "rm -rf packages/*/dist"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@campus-map/backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Бэкенд Campus Map (NestJS, REST + WebSocket, PostgreSQL/PostGIS)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@campus-map/shared": "*"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@campus-map/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Клиент Campus Map (React / React Native, карта OSM + Leaflet)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@campus-map/shared": "*"
+  }
+}
