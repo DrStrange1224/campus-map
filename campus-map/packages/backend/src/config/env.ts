@@ -15,6 +15,10 @@ export const envSchema = z.object({
   JWT_SECRET: z.string().min(32).default(DEV_JWT_SECRET),
   /** Comma-separated list of allowed CORS origins; "*" allows any origin for local PoC. */
   CORS_ORIGINS: z.string().default('*'),
+  /** Каталог локального хранилища загруженных файлов для PoC. */
+  UPLOAD_DIR: z.string().min(1).default('uploads'),
+  /** Публичный базовый URL файлов; пусто — относительные ссылки /api/v1/uploads/... */
+  UPLOAD_PUBLIC_URL: z.string().default(''),
 });
 
 export type Env = z.infer<typeof envSchema>;

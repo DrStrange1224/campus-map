@@ -33,6 +33,14 @@ export class AppConfigService {
     return this.config.getOrThrow<string>('JWT_SECRET');
   }
 
+  get uploadDir(): string {
+    return this.config.getOrThrow<string>('UPLOAD_DIR');
+  }
+
+  get uploadPublicUrl(): string {
+    return this.config.getOrThrow<string>('UPLOAD_PUBLIC_URL').replace(/\/+$/, '');
+  }
+
   get corsOrigins(): string[] {
     return this.config
       .getOrThrow<string>('CORS_ORIGINS')

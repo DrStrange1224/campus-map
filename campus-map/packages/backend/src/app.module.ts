@@ -6,6 +6,7 @@ import { RequestContextMiddleware } from './common/request-context/request-conte
 import { RequestContextModule } from './common/request-context/request-context.module';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/acc/auth/auth.module';
+import { UploadsModule } from './modules/content/uploads/uploads.module';
 import { GeoModule } from './modules/geodata/geo.module';
 import { HealthModule } from './modules/health/health.module';
 
@@ -15,6 +16,7 @@ import { HealthModule } from './modules/health/health.module';
     DatabaseModule,
     RequestContextModule,
     AuthModule,
+    UploadsModule,
     GeoModule,
     HealthModule,
   ],

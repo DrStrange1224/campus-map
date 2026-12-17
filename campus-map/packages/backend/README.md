@@ -26,6 +26,8 @@ npm test
 | `DATABASE_URL` | `postgres://campus_map:campus_map@localhost:5432/campus_map` | Подключение к PostgreSQL + PostGIS |
 | `JWT_SECRET` | dev-значение | Секрет подписи access-токенов; в production обязан быть переопределён (≥ 32 символов) |
 | `CORS_ORIGINS` | `*` | Список origin через запятую; `*` разрешает локальные клиенты с любого LAN-origin, пусто — только same-origin |
+| `UPLOAD_DIR` | `uploads` | Каталог локального хранилища файлов для PoC |
+| `UPLOAD_PUBLIC_URL` | пусто | Базовый URL для ссылок на файлы; пусто — относительные `/api/v1/uploads/...` |
 
 Конфигурация валидируется Zod при старте (`src/config/env.ts`); некорректные значения останавливают приложение.
 
@@ -76,9 +78,24 @@ npm test
 - [x] `GET /api/v1/users/{id}` — публичный профиль; скрытые настройками поля не попадают в ответ.
 - [x] `last_seen_at` обновляется при входе и отдаётся только при `show_activity`.
 
+### Шаг 6. Геоданные и поиск (FR-05, FR-06, FR-20)
+
+- [x] `GET /buildings`, `GET /buildings/{id}`, `GET /buildings/{id}/floors`, `GET /floors/{id}/rooms` — PostGIS-выборки с проверкой существования.
+- [x] `GET /pois` — фильтры `bbox`, `building_id`, `floor_id`, `category` и курсорная пагинация.
+- [x] `GET /search?q=...` — поиск по корпусам, аудиториям и POI через `pg_trgm` (от 3 символов, до 20 результатов).
+- [x] `ETag`/`If-None-Match` и `Cache-Control: public, max-age=3600` для геоэндпоинтов.
+- [x] Сид-миграция `004_geo_seed.sql` с двумя корпусами, этажами, аудиториями и POI для PoC.
+
+### Шаг 7. Загрузки для локального PoC
+
+- [x] `POST /api/v1/uploads/presign`: проверка `purpose`, `content_type`, `size_bytes` по `UPLOAD_RULES`; планы этажей только администратору.
+- [x] Локальное хранилище с подписанными URL: `PUT /api/v1/uploads/local/{token}` и `GET /api/v1/uploads/files/{token}` (TTL ссылок, проверка подписи и размера).
+- [x] Проверка существования и размера фото метки перед сохранением (`PHOTO_NOT_UPLOADED`).
+- [x] Зависимости для реального S3-хранилища изолированы за `UploadsService`.
+
 ### Следующие шаги
 
-- [ ] Геоданные `GEODATA` (FR-05, FR-06, FR-20).
+- [ ] Метки: CRUD, фильтры, лайки, resolve (`CONTENT`, FR-09, FR-11, FR-13).
 - [ ] `GEODATA`: корпуса, этажи, аудитории, POI, поиск (FR-05, FR-06, FR-20).
 - [ ] `CONTENT`: метки, фото, лайки, комментарии, уведомления (FR-09…FR-16).
 - [ ] `MOD`: жалобы, очередь модерации, аудит-лог (FR-17, FR-18).
