@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   COMMENT_LIMITS,
-  PAGINATION,
   type BuildingDto,
   type CommentDto,
   type MarkerDto,
@@ -16,6 +15,11 @@ import { describeApiError, type Lang, type Translate } from '../i18n';
 import { isModeratorRole, isOfficialUser } from '../meta';
 import { formatDateTime, timeAgo } from '../utils/format';
 import { nearestPlaceName } from '../utils/places';
+import {
+  MAX_COMMENT_LEVELS,
+  loadCommentThread,
+  type CommentNode,
+} from '../utils/comments';
 
 interface DetailsScreenProps {
   api: CampusApi;
@@ -32,11 +36,13 @@ interface DetailsScreenProps {
 }
 
 interface CommentItemProps {
-  comment: CommentDto;
-  isReply?: boolean;
-  replyToName?: string;
-  canDelete: boolean;
-  deleting: boolean;
+  node: CommentNode;
+  /** 0 — корневой комментарий, 1+ — вложенный ответ (FR-15). */
+  depth: number;
+  parentAuthorName?: string;
+  meId: string;
+  isMod: boolean;
+  deletingId: string | null;
   lang: Lang;
   t: Translate;
   onReply: (comment: CommentDto) => void;
@@ -45,17 +51,23 @@ interface CommentItemProps {
 }
 
 function CommentItem({
-  comment,
-  isReply,
-  replyToName,
-  canDelete,
-  deleting,
+  node,
+  depth,
+  parentAuthorName,
+  meId,
+  isMod,
+  deletingId,
   lang,
   t,
   onReply,
   onReport,
   onDelete,
 }: CommentItemProps) {
+  const { comment, replies } = node;
+  const isReply = depth > 0;
+  const canDelete = comment.author.id === meId || isMod;
+  const deleting = deletingId === comment.id;
+  const canReply = depth < MAX_COMMENT_LEVELS - 1;
   return (
     <div className={`comment${isReply ? ' comment--reply' : ''}`}>
       <Avatar user={comment.author} size="sm" />
@@ -67,14 +79,16 @@ function CommentItem({
           ) : null}
           <span className="comment__time">{timeAgo(comment.created_at, lang)}</span>
         </div>
-        {isReply && replyToName ? (
-          <div className="comment__to">{t('details.replyTo', { name: replyToName })}</div>
+        {isReply && parentAuthorName ? (
+          <div className="comment__to">{t('details.replyTo', { name: parentAuthorName })}</div>
         ) : null}
         <div className="comment__text">{comment.text}</div>
         <div className="comment__actions">
-          <button type="button" className="comment__action" onClick={() => onReply(comment)}>
-            {t('details.reply')}
-          </button>
+          {canReply ? (
+            <button type="button" className="comment__action" onClick={() => onReply(comment)}>
+              {t('details.reply')}
+            </button>
+          ) : null}
           <button
             type="button"
             className="comment__action"
@@ -94,6 +108,26 @@ function CommentItem({
             </button>
           ) : null}
         </div>
+        {replies.length > 0 ? (
+          <div className="comment__replies">
+            {replies.map((child) => (
+              <CommentItem
+                key={child.comment.id}
+                node={child}
+                depth={depth + 1}
+                parentAuthorName={comment.author.display_name}
+                meId={meId}
+                isMod={isMod}
+                deletingId={deletingId}
+                lang={lang}
+                t={t}
+                onReply={onReply}
+                onReport={onReport}
+                onDelete={onDelete}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -116,7 +150,7 @@ export function DetailsScreen({
   const [markerError, setMarkerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [markerTick, setMarkerTick] = useState(0);
-  const [threads, setThreads] = useState<Array<{ root: CommentDto; replies: CommentDto[] }>>([]);
+  const [threads, setThreads] = useState<CommentNode[]>([]);
   const [commentsError, setCommentsError] = useState<string | null>(null);
   const [commentsTick, setCommentsTick] = useState(0);
   const [reportTarget, setReportTarget] = useState<
@@ -174,21 +208,13 @@ export function DetailsScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, markerId, refreshKey, markerTick]);
 
-  // Загрузка комментариев: корни + ответы (двухуровневое дерево, FR-15).
+  // Загрузка комментариев: вложенное дерево ответов (FR-15).
   useEffect(() => {
     let cancelled = false;
     setCommentsError(null);
     void (async () => {
       try {
-        const rootsPage = await api.comments.list(markerId, { limit: PAGINATION.maxLimit });
-        const built = await Promise.all(
-          rootsPage.items.map(async (root) => {
-            const repliesPage = await api.comments.replies(root.id, {
-              limit: PAGINATION.maxLimit,
-            });
-            return { root, replies: repliesPage.items };
-          }),
-        );
+        const built = await loadCommentThread(api, markerId);
         if (!cancelled) setThreads(built);
       } catch (err) {
         if (cancelled) return;
@@ -293,7 +319,7 @@ export function DetailsScreen({
     }
     setSending(true);
     try {
-      const parentId = replyTo ? (replyTo.parent_id ?? replyTo.id) : undefined;
+      const parentId = replyTo ? replyTo.id : undefined;
       await api.comments.create(
         marker.id,
         parentId ? { text, parent_id: parentId } : { text },
@@ -564,33 +590,20 @@ export function DetailsScreen({
           {threads.length === 0 && !commentsError ? (
             <p className="hint">{t('details.noComments')}</p>
           ) : null}
-          {threads.map(({ root, replies }) => (
-            <div className="comment-thread" key={root.id}>
+          {threads.map((node) => (
+            <div className="comment-thread" key={node.comment.id}>
               <CommentItem
-                comment={root}
-                canDelete={root.author.id === me.id || isMod}
-                deleting={deletingId === root.id}
+                node={node}
+                depth={0}
+                meId={me.id}
+                isMod={isMod}
+                deletingId={deletingId}
                 lang={lang}
                 t={t}
                 onReply={setReplyTo}
                 onReport={(c) => setReportTarget({ comment_id: c.id })}
                 onDelete={(c) => void deleteComment(c)}
               />
-              {replies.map((reply) => (
-                <CommentItem
-                  key={reply.id}
-                  comment={reply}
-                  isReply
-                  replyToName={root.author.display_name}
-                  canDelete={reply.author.id === me.id || isMod}
-                  deleting={deletingId === reply.id}
-                  lang={lang}
-                  t={t}
-                  onReply={setReplyTo}
-                  onReport={(c) => setReportTarget({ comment_id: c.id })}
-                  onDelete={(c) => void deleteComment(c)}
-                />
-              ))}
             </div>
           ))}
 
