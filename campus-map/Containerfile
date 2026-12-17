@@ -8,7 +8,9 @@ COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY packages/backend/package.json packages/backend/
 COPY packages/frontend/package.json packages/frontend/
-RUN npm ci
+# Workaround for npm optional dependency bug: lockfile from Windows lacks linux rollup binary.
+RUN npm ci \
+ && npm install --no-save @rollup/rollup-linux-x64-musl@4.71.1
 
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
@@ -36,7 +38,8 @@ COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 COPY --from=build /app/packages/backend/dist ./packages/backend/dist
 COPY packages/backend/migrations ./packages/backend/migrations
 COPY packages/backend/container-entrypoint.sh ./packages/backend/container-entrypoint.sh
-RUN chmod +x ./packages/backend/container-entrypoint.sh \
+RUN sed -i 's/\r$//' ./packages/backend/container-entrypoint.sh \
+ && chmod +x ./packages/backend/container-entrypoint.sh \
  && mkdir -p /app/packages/backend/uploads \
  && chown -R node:node /app/packages/backend
 
