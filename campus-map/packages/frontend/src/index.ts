@@ -1,13 +1,36 @@
-import { API_BASE_URL, ROUTES } from '@campus-map/shared';
-
 /**
- * Заготовка пакета фронтенда.
- * Здесь появятся веб-клиент (React) и мобильный (React Native); оба используют
- * DTO, маршруты API и realtime-протокол из @campus-map/shared.
+ * Публичные экспорты веб-клиента Campus Map.
+ * Точка входа приложения — `src/main.tsx` (Vite). Этот файл переэкспортирует
+ * ключевые части клиента для интеграций и проверок.
  */
-export const frontendContract = {
-  apiBaseUrl: API_BASE_URL,
-  markersPath: ROUTES.markers.list,
-} as const;
-
-export type FrontendContract = typeof frontendContract;
+export { default as App } from './App';
+export {
+  ApiError,
+  MockCampusApi,
+  api,
+  createHttpCampusApi,
+  errorMessage,
+  makeProblem,
+} from './api';
+export type {
+  CampusApi,
+  DemoApi,
+  RealtimeHandlers,
+  RealtimeStatus,
+} from './api/types';
+export {
+  createTranslator,
+  describeApiError,
+  isTranslationKey,
+  translate,
+  TRANSLATIONS,
+} from './i18n';
+export type { Lang, Translate, TranslationKey } from './i18n';
+export {
+  DEFAULT_FILTERS,
+  activeFiltersCount,
+  allTypes,
+  buildMarkerQuery,
+  emptyDraft,
+} from './types';
+export type { MapFilters, MapFocus, MarkerDraft, Screen, TimePeriod } from './types';

@@ -9,7 +9,7 @@
   "scripts": {
     "build": "npm run build -w @campus-map/shared && npm run build -w @campus-map/backend && npm run build -w @campus-map/frontend",
     "typecheck": "npm run build -w @campus-map/shared && npm run typecheck -w @campus-map/shared && npm run typecheck -w @campus-map/backend && npm run typecheck -w @campus-map/frontend",
-    "test": "npm run test -w @campus-map/shared && npm run test -w @campus-map/backend",
+    "test": "npm run test -w @campus-map/shared && npm run test -w @campus-map/backend && npm run test -w @campus-map/frontend",
     "dev:backend": "npm run dev -w @campus-map/backend",
     "clean": "rm -rf packages/*/dist"
   },
