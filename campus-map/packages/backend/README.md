@@ -9,6 +9,7 @@
 npm run build
 npm run dev:backend          # tsx watch src/main.ts
 npm run start -w @campus-map/backend   # после build
+npm run db:migrate -w @campus-map/backend  # применить SQL-миграции
 npm run typecheck
 npm test
 ```
@@ -40,9 +41,16 @@ npm test
 - [x] Базовые `GET /health` и `GET /metrics` (Prometheus text format, заглушка с `campus_map_info`).
 - [x] Тесты: e2e по HTTP (`test/app.e2e.test.ts`), unit-тесты фильтра и пайпа (`test/problem-details.test.ts`).
 
+### Шаг 2. PostgreSQL + PostGIS и миграции
+
+- [x] `DatabaseService` на `pg.Pool`: параметризованные запросы, транзакции `withTransaction`, проверка готовности `isHealthy`, корректное закрытие пула при остановке.
+- [x] SQL-миграция `migrations/001_init.sql` по ER-модели: `users`, `sessions`, `buildings`, `floors`, `rooms`, `pois`, `markers`, `marker_photos`, `marker_votes`, `comments`, `notifications`, `reports`, `moderation_actions`; расширения `postgis` и `pg_trgm`, пространственные/trigram/составные индексы, CHECK-ограничения типов и полей меток, append-only триггер для аудит-лога модерации.
+- [x] Раннер миграций `src/database/migrate.ts`: таблица `schema_migrations`, сортировка по имени, транзакция на миграцию, advisory lock от параллельного запуска.
+- [x] Readiness-check `GET /health/ready`: проверяет `SELECT 1`, возвращает `200`/`503` и статус `database: up|down`.
+- [x] Тесты готовности health-controller.
+
 ### Следующие шаги
 
-- [ ] Подключение PostgreSQL + PostGIS, миграции и health-check готовности БД.
 - [ ] Модуль `ACC`: регистрация, вход, сессии (JWT + refresh), блокировка после 5 ошибок, смена пароля (FR-01, FR-02).
 - [ ] Профиль и приватность (FR-03, FR-04).
 - [ ] `GEODATA`: корпуса, этажи, аудитории, POI, поиск (FR-05, FR-06, FR-20).

@@ -13,6 +13,7 @@ export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(API_PREFIX.replace(/^\/+/, ''), {
     exclude: [
       { path: 'health', method: RequestMethod.GET },
+      { path: 'health/ready', method: RequestMethod.GET },
       { path: 'metrics', method: RequestMethod.GET },
     ],
   });

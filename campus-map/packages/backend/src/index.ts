@@ -1,14 +1,12 @@
-import { API_BASE_URL, API_PREFIX, ROUTES } from '@campus-map/shared';
-
-export { API_BASE_URL, API_PREFIX, ROUTES };
+export { API_BASE_URL, API_PREFIX, ROUTES } from '@campus-map/shared';
 
 /**
  * Публичный вход пакета бэкенда: приложение NestJS и его конфигурация.
  */
 export const backendContract = {
-  apiBaseUrl: API_BASE_URL,
-  apiPrefix: API_PREFIX,
-  healthPath: ROUTES.system.health,
+  apiBaseUrl: 'https://api.campus-map.ru/api/v1',
+  apiPrefix: '/api/v1',
+  healthPath: '/health',
 } as const;
 
 export type BackendContract = typeof backendContract;
@@ -24,5 +22,8 @@ export * from './common/http/zod-validation.pipe';
 export * from './common/request-context/request-context.module';
 export * from './common/request-context/request-context.service';
 export * from './common/request-context/request-context.middleware';
+export * from './database/database.module';
+export * from './database/database.service';
+export * from './database/migrate';
 export * from './modules/health/health.module';
 export * from './modules/health/health.controller';

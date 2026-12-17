@@ -4,10 +4,11 @@ import { AppConfigModule } from './config/app-config.module';
 import { ProblemDetailsFilter } from './common/http/problem-details.filter';
 import { RequestContextMiddleware } from './common/request-context/request-context.middleware';
 import { RequestContextModule } from './common/request-context/request-context.module';
+import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
-  imports: [AppConfigModule, RequestContextModule, HealthModule],
+  imports: [AppConfigModule, DatabaseModule, RequestContextModule, HealthModule],
   providers: [
     {
       provide: APP_FILTER,
