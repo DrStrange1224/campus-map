@@ -16,6 +16,22 @@ npm test
 
 По умолчанию приложение слушает `0.0.0.0:3000` по обычному HTTP и доступно как с `localhost`, так и по IP в локальной сети (например, `http://192.168.1.42:3000/api/v1`, WebSocket — `ws://192.168.1.42:3000/ws`). API доступен под `/api/v1`, служебные `GET /health`, `GET /health/ready` и `GET /metrics` — без префикса. Домен и HTTPS для локального PoC не нужны: production-адреса (`https://api.campus-map.ru/api/v1`, `wss://...`) вынесены в `PRODUCTION_*`-константы `@campus-map/shared` и подключаются на этапе развёртывания за TLS-терминатором.
 
+## Запуск через Podman Compose
+
+Корневой `compose.yaml` поднимает PostgreSQL 16 + PostGIS, собирает бэкенд из `Containerfile` и автоматически применяет миграции при старте контейнера:
+
+```bash
+podman-compose -f compose.yaml up -d --build
+curl http://localhost:3000/health/ready
+podman-compose -f compose.yaml logs -f backend
+podman-compose -f compose.yaml down        # остановить; данные в volumes сохраняются
+podman-compose -f compose.yaml down -v     # остановить и удалить данные БД/загрузок
+```
+
+После изменений кода пересоздайте контейнер: `podman-compose -f compose.yaml up -d --build --force-recreate` (или сначала `down`, затем `up -d --build`).
+
+Переменные для переопределения при запуске: `BACKEND_PORT` (по умолчанию `3000`), `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `JWT_SECRET`, `CORS_ORIGINS`, `UPLOAD_PUBLIC_URL`, `REALTIME_PUBLIC_URL`. Для реального развёртывания обязательно задайте собственный `JWT_SECRET` (≥ 32 символов) и пароль БД. Данные PostgreSQL и загруженные файлы хранятся в именованных volumes `pgdata` и `uploads`; `UPLOAD_DIR` указывает на `/app/packages/backend/uploads`.
+
 ## Переменные окружения
 
 | Переменная | По умолчанию | Назначение |

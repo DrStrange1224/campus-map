@@ -1,0 +1,48 @@
+# Stage 1: сборка общего пакета и бэкенда
+FROM docker.io/library/node:22-alpine AS build
+
+WORKDIR /app
+
+# Манифесты нужны для корректного npm ci в npm workspaces.
+COPY package.json package-lock.json ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/backend/package.json packages/backend/
+COPY packages/frontend/package.json packages/frontend/
+RUN npm ci
+
+COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
+COPY packages/backend packages/backend
+RUN npm run build -w @campus-map/shared \
+ && npm run build -w @campus-map/backend \
+ && npm prune --omit=dev
+
+# Stage 2: минимальный runtime-образ
+FROM docker.io/library/node:22-alpine AS runtime
+
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000 \
+    UPLOAD_DIR=/app/packages/backend/uploads
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/backend/package.json packages/backend/
+COPY packages/frontend/package.json packages/frontend/
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/packages/shared/dist ./packages/shared/dist
+COPY --from=build /app/packages/backend/dist ./packages/backend/dist
+COPY packages/backend/migrations ./packages/backend/migrations
+COPY packages/backend/container-entrypoint.sh ./packages/backend/container-entrypoint.sh
+RUN chmod +x ./packages/backend/container-entrypoint.sh \
+ && mkdir -p /app/packages/backend/uploads \
+ && chown -R node:node /app/packages/backend
+
+WORKDIR /app/packages/backend
+USER node
+
+EXPOSE 3000
+
+ENTRYPOINT ["./container-entrypoint.sh"]

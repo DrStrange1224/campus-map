@@ -1,0 +1,54 @@
+services:
+  db:
+    image: docker.io/postgis/postgis:16-3.4-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-campus_map}
+      POSTGRES_USER: ${POSTGRES_USER:-campus_map}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campus_map}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-campus_map} -d ${POSTGRES_DB:-campus_map}
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: localhost/campus-map-backend:latest
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-campus_map}:${POSTGRES_PASSWORD:-campus_map}@db:5432/${POSTGRES_DB:-campus_map}
+      JWT_SECRET: ${JWT_SECRET:-podman-local-jwt-secret-change-me-0123456789}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      UPLOAD_DIR: /app/packages/backend/uploads
+      UPLOAD_PUBLIC_URL: ${UPLOAD_PUBLIC_URL:-}
+      REALTIME_PUBLIC_URL: ${REALTIME_PUBLIC_URL:-}
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    volumes:
+      - uploads:/app/packages/backend/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -qO- http://127.0.0.1:3000/health/ready >/dev/null || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:
