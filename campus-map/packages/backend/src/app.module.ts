@@ -7,16 +7,20 @@ import { RequestContextModule } from './common/request-context/request-context.m
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/acc/auth/auth.module';
 import { UploadsModule } from './modules/content/uploads/uploads.module';
+import { MarkersModule } from './modules/content/markers/markers.module';
 import { GeoModule } from './modules/geodata/geo.module';
 import { HealthModule } from './modules/health/health.module';
+import { RealtimeModule } from './modules/rt/realtime.module';
 
 @Module({
   imports: [
     AppConfigModule,
     DatabaseModule,
     RequestContextModule,
+    RealtimeModule,
     AuthModule,
     UploadsModule,
+    MarkersModule,
     GeoModule,
     HealthModule,
   ],

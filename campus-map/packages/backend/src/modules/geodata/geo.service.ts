@@ -14,16 +14,23 @@ import { GeoLookupService } from './geo-lookup.service';
 import { GeoRepository } from './geo.repository';
 
 export function parseBbox(value: string): Bbox {
-  const [minLat, minLon, maxLat, maxLon] = value.split(',').map(Number);
-  if (
-    minLat === undefined ||
-    minLon === undefined ||
-    maxLat === undefined ||
-    maxLon === undefined ||
-    [minLat, minLon, maxLat, maxLon].some((part) => !Number.isFinite(part))
-  ) {
+  const parts = value.split(',').map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isFinite(part))) {
     throw AppException.validation([
       { field: 'bbox', code: 'INVALID_FORMAT', message: 'Ожидается minLat,minLon,maxLat,maxLon' },
+    ]);
+  }
+  const [minLat, minLon, maxLat, maxLon] = parts as [number, number, number, number];
+  if (
+    minLat < -90 ||
+    maxLat > 90 ||
+    minLon < -180 ||
+    maxLon > 180 ||
+    minLat >= maxLat ||
+    minLon >= maxLon
+  ) {
+    throw AppException.validation([
+      { field: 'bbox', code: 'OUT_OF_RANGE', message: 'bbox вне диапазона WGS84' },
     ]);
   }
   return [minLat, minLon, maxLat, maxLon];

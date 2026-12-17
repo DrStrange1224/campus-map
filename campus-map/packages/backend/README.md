@@ -93,13 +93,21 @@ npm test
 - [x] Проверка существования и размера фото метки перед сохранением (`PHOTO_NOT_UPLOADED`).
 - [x] Зависимости для реального S3-хранилища изолированы за `UploadsService`.
 
+### Шаг 8. Метки (FR-09, FR-11, FR-13, FR-16)
+
+- [x] `GET /api/v1/markers`: фильтры `bbox`, `near`+`radius`, `type`, `from`/`to`, `author_id`, сортировки `recent`/`top`/`distance`, курсорная пагинация, архив `include_expired`.
+- [x] `POST /api/v1/markers`: проверка полей по типу метки (обязательные поля и горизонты event/question/incident), до 5 фото с проверкой загрузки, `Idempotency-Key` на 24 часа, заголовок `Location`, событие `marker.created`.
+- [x] `GET/PATCH/DELETE /api/v1/markers/{id}`: видимость `published`/`hidden`/`deleted`, `422 TYPE_IMMUTABLE`, правка только автором, мягкое удаление автором или модератором, события `marker.updated`/`marker.hidden`.
+- [x] `POST/DELETE /api/v1/markers/{id}/likes` и `POST /api/v1/markers/{id}/resolve`: идемпотентные лайки, `409 MARKER_EXPIRED` для истёкших меток, закрытие вопроса автором или модератором, события `marker.likes_updated`/`marker.resolved`.
+- [x] `expires_at` вычисляется сервером: event — +24 ч после начала, question — дедлайн, incident — 24 ч, announcement — 7 дней.
+- [x] `RealtimeService` и миграция `005_content_rt.sql` (журнал событий с `seq`, идемпотентность, упоминания, тикеты).
+
 ### Следующие шаги
 
-- [ ] Метки: CRUD, фильтры, лайки, resolve (`CONTENT`, FR-09, FR-11, FR-13).
-- [ ] `GEODATA`: корпуса, этажи, аудитории, POI, поиск (FR-05, FR-06, FR-20).
-- [ ] `CONTENT`: метки, фото, лайки, комментарии, уведомления (FR-09…FR-16).
-- [ ] `MOD`: жалобы, очередь модерации, аудит-лог (FR-17, FR-18).
+- [ ] Комментарии, треды, упоминания и уведомления (`CONTENT`, FR-15).
+- [ ] `MOD`: жалобы, очередь модерации, аудит-лог, роли (FR-17, FR-18).
 - [ ] `RT`: WebSocket-шлюз, комнаты, `seq`/`resume`, тикеты (FR-12, FR-15).
+- [ ] Сквозное ограничение частоты запросов и OpenAPI.
 
 ## Структура
 
