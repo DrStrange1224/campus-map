@@ -4,6 +4,7 @@ import { AppConfigModule } from './config/app-config.module';
 import { ProblemDetailsFilter } from './common/http/problem-details.filter';
 import { RequestContextMiddleware } from './common/request-context/request-context.middleware';
 import { RequestContextModule } from './common/request-context/request-context.module';
+import { RateLimitModule } from './common/rate-limit/rate-limit.module';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/acc/auth/auth.module';
 import { UploadsModule } from './modules/content/uploads/uploads.module';
@@ -13,6 +14,7 @@ import { NotificationsModule } from './modules/content/notifications/notificatio
 import { ModModule } from './modules/mod/mod.module';
 import { GeoModule } from './modules/geodata/geo.module';
 import { HealthModule } from './modules/health/health.module';
+import { OpenApiModule } from './openapi/openapi.module';
 import { RealtimeModule } from './modules/rt/realtime.module';
 
 @Module({
@@ -20,6 +22,7 @@ import { RealtimeModule } from './modules/rt/realtime.module';
     AppConfigModule,
     DatabaseModule,
     RequestContextModule,
+    RateLimitModule,
     RealtimeModule,
     AuthModule,
     UploadsModule,
@@ -29,6 +32,7 @@ import { RealtimeModule } from './modules/rt/realtime.module';
     ModModule,
     GeoModule,
     HealthModule,
+    OpenApiModule,
   ],
   providers: [
     {

@@ -28,6 +28,7 @@ npm test
 | `CORS_ORIGINS` | `*` | Список origin через запятую; `*` разрешает локальные клиенты с любого LAN-origin, пусто — только same-origin |
 | `UPLOAD_DIR` | `uploads` | Каталог локального хранилища файлов для PoC |
 | `UPLOAD_PUBLIC_URL` | пусто | Базовый URL для ссылок на файлы; пусто — относительные `/api/v1/uploads/...` |
+| `REALTIME_PUBLIC_URL` | пусто | Публичный WebSocket URL в ответе тикета; пусто — вычисляется из `Host` запроса (`ws://<host>/ws`) или `HOST`/`PORT` |
 
 Конфигурация валидируется Zod при старте (`src/config/env.ts`); некорректные значения останавливают приложение.
 
@@ -120,10 +121,25 @@ npm test
 - [x] `GET /api/v1/moderation/actions`: аудит-лог действий с курсорной пагинацией, только модератор/админ.
 - [x] `PATCH /api/v1/users/{id}/role`: назначение роли (`student`/`moderator`/`official`/`admin`) только администратором; новая роль применяется на следующем запросе (guard читает роль из БД), официальные пользователи получают `is_official: true`.
 
-### Следующие шаги
+### Шаг 11. WebSocket-шлюз и realtime (FR-12, FR-15)
 
-- [ ] `RT`: WebSocket-шлюз, комнаты, `seq`/`resume`, тикеты (FR-12, FR-15).
-- [ ] Сквозное ограничение частоты запросов и OpenAPI.
+- [x] `POST /api/v1/realtime/ticket`: одноразовый тикет `rt_...` на 60 секунд, в БД `realtime_tickets` хранится только SHA-256 хеш; `url` строится из `REALTIME_PUBLIC_URL`, `Host` запроса (LAN IP/localhost) или `HOST`/`PORT`.
+- [x] WebSocket-шлюз на `ws` по `/ws?ticket=...` (тот же HTTP-сервер и порт `3000`): недействительный/просроченный тикет — `4401`, нет доступа к комнате — `4403`, таймаут heartbeat — `4408`, превышен лимит 10 соединений на пользователя — `4429`.
+- [x] Комнаты `map:global`, `map:{building_id}`, `marker:{marker_id}`, личная `user:{user_id}` (подписывается автоматически); `subscribe`/`unsubscribe`, максимум 100 комнат на пользователя; чужие `user:*` и комнаты с некорректным id отклоняются кодом `4403`.
+- [x] `ping`/`pong`, heartbeat сервера каждые 20 секунд и отключение после 45 секунд тишины; лимит 20 сообщений/с на пользователя; `resume` с `since_seq` отдаёт пропущенные события без дублей, при выходе за буфер (15 минут и ≥ 10 000 событий) — `resync_required`.
+- [x] События доставляются в пересекающиеся комнаты с `seq` и без дублей; `user.blocked` отправляется пользователю и закрывает его соединения.
+- [x] Тесты `RealtimeGatewayService`, `RealtimeService.resume`, включая реальное WebSocket-соединение через `ws`.
+
+### Шаг 12. Лимиты частоты и OpenAPI (NFR-05)
+
+- [x] Сквозной rate limiting для аутентифицированных запросов: 30 записей (POST/PATCH/PUT/DELETE) и 300 чтений (GET/HEAD) в минуту на пользователя; при превышении — `429 RATE_LIMITED` с `Retry-After`; публичные маршруты имеют собственные ограничения (капча/подписанные ссылки).
+- [x] `GET /api/v1/openapi.json` — OpenAPI 3.1 со всеми REST-методами, bearer-схемой, DTO, ошибками RFC 7807, расширениями `x-websocket` и `x-rate-limits`; публичный доступ без JWT.
+- [x] Тест контракта проверяет полноту операций, защиту всех приватных/изменяющих методов и валидность `$ref`.
+
+### Итог по MUST
+
+- [x] Реализованы все MUST-требования бэкенда из `lab1.md`/`lab2.md`: FR-01…FR-07, FR-09…FR-18, FR-20 и NFR-05 (в локальном PoC — HTTP/WS без TLS; production-адреса и TLS-терминатор описаны в `@campus-map/shared`).
+- [x] Внешние зависимости PoC изолированы: капча (`CAPTCHA_VERIFIER`), локальное файловое хранилище вместо S3, PostgreSQL/PostGIS для данных (при отсутствии БД модульные тесты используют моки).
 
 ## Структура
 
@@ -137,10 +153,17 @@ packages/backend/
 │   ├── config/                  # env-схема и AppConfigService
 │   ├── database/                # DatabaseService, DatabaseModule, migrate CLI
 │   ├── common/
+│   │   ├── auth/                # @Public, CurrentViewer
 │   │   ├── http/                # AppException, ProblemDetailsFilter, ZodValidationPipe
+│   │   ├── rate-limit/          # лимиты 30 записей/300 чтений в минуту
 │   │   └── request-context/     # middleware + AsyncLocalStorage сервис
+│   ├── openapi/                 # генерация и отдача /api/v1/openapi.json
 │   └── modules/
-│       ├── acc/auth/            # регистрация, вход, refresh/logout, смена пароля, JWT-guard
+│       ├── acc/                 # регистрация, вход, refresh/logout, профиль, роли
+│       ├── content/             # метки, комментарии, уведомления, загрузки
+│       ├── geodata/             # корпуса, этажи, аудитории, POI, поиск
+│       ├── mod/                 # жалобы, очередь модерации, аудит-лог
+│       ├── rt/                  # WebSocket-шлюз, тикеты, журнал событий
 │       └── health/              # GET /health, /health/ready, /metrics
 ├── migrations/                  # SQL-миграции (001_init.sql, 002_auth.sql, ...)
 └── test/                        # e2e и unit-тесты

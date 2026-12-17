@@ -96,6 +96,19 @@ describe('HTTP foundation', () => {
     });
   });
 
+  it('GET /api/v1/openapi.json доступен без токена и описывает API', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/openapi.json')
+      .expect(200);
+    expect(response.body.openapi).toBe('3.1.0');
+    expect(response.body.paths['/markers']).toBeTruthy();
+    expect(response.body.components.securitySchemes.bearerAuth).toMatchObject({
+      type: 'http',
+      scheme: 'bearer',
+    });
+    expect(response.headers['x-request-id']).toMatch(/^req_/);
+  });
+
   it('разрешает LAN-origin по HTTP и отдаёт служебные заголовки через CORS', async () => {
     const response = await request(app.getHttpServer())
       .get('/health')
