@@ -92,6 +92,26 @@ export class CommentsService implements CommentsServiceContract {
     return this.page(markerId, null, query);
   }
 
+  async get(commentId: string, viewer: Viewer): Promise<CommentDto> {
+    const row = await this.repo.findById(commentId);
+    if (!row || row.status === 'deleted') {
+      throw new AppException('COMMENT_NOT_FOUND', {
+        detail: 'Комментарий не найден',
+      });
+    }
+    const isModerator = viewer.role === 'moderator' || viewer.role === 'admin';
+    if (!isModerator) {
+      if (row.status !== 'published') {
+        throw new AppException('COMMENT_NOT_FOUND', {
+          detail: 'Комментарий не найден',
+        });
+      }
+      await this.markers.get(row.marker_id, viewer);
+    }
+    const mentions = await this.repo.mentions([row.id]);
+    return this.toDtos([row], mentions)[0]!;
+  }
+
   async replies(
     commentId: string,
     query: PageQuery,

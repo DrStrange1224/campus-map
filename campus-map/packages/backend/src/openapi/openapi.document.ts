@@ -978,6 +978,16 @@ const operations: OperationSpec[] = [
     successStatus: 201,
   },
   {
+    key: 'GET /comments/{id}',
+    method: 'GET',
+    path: ROUTES.comments.byId('{id}'),
+    tag: 'CONTENT',
+    operationId: 'commentsGet',
+    summary: 'Комментарий по идентификатору',
+    auth: true,
+    responseSchema: ref('CommentDto'),
+  },
+  {
     key: 'GET /comments/{id}/replies',
     method: 'GET',
     path: ROUTES.comments.replies('{id}'),

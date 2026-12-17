@@ -118,6 +118,7 @@ export interface ApiEndpoints {
   'POST /markers/{id}/resolve': { auth: true; response: MarkerDto };
 
   'GET /markers/{id}/comments': { auth: true; query: PaginationParams; response: Page<CommentDto> };
+  'GET /comments/{id}': { auth: true; response: CommentDto };
   'GET /comments/{id}/replies': { auth: true; query: PaginationParams; response: Page<CommentDto> };
   'POST /markers/{id}/comments': { auth: true; request: CreateCommentRequest; response: CommentDto };
   'DELETE /comments/{id}': { auth: true; response: void };

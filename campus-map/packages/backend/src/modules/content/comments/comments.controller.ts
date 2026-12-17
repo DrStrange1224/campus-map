@@ -65,6 +65,14 @@ export class CommentsController {
     return this.comments.create(id, body, viewer);
   }
 
+  @Get('comments/:id')
+  get(
+    @Param('id', new ZodValidationPipe(idSchema)) id: string,
+    @CurrentViewer() viewer: Viewer,
+  ): Promise<CommentDto> {
+    return this.comments.get(id, viewer);
+  }
+
   @Get('comments/:id/replies')
   replies(
     @Param('id', new ZodValidationPipe(idSchema)) id: string,

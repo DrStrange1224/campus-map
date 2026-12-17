@@ -108,6 +108,7 @@ export interface MarkersService {
 
 export interface CommentsService {
   list(markerId: Uuid, query: PageQuery, viewer: Viewer): Promise<Page<CommentDto>>;
+  get(commentId: Uuid, viewer: Viewer): Promise<CommentDto>;
   replies(commentId: Uuid, query: PageQuery, viewer: Viewer): Promise<Page<CommentDto>>;
   create(
     markerId: Uuid,

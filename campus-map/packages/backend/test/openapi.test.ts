@@ -57,6 +57,7 @@ describe('OpenAPI 3.1', () => {
       'POST /markers/{id}/resolve',
       'GET /markers/{id}/comments',
       'POST /markers/{id}/comments',
+      'GET /comments/{id}',
       'GET /comments/{id}/replies',
       'DELETE /comments/{id}',
       'GET /notifications',
