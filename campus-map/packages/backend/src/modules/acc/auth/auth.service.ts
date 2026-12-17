@@ -158,6 +158,7 @@ export class AuthService implements AuthServiceContract {
     }
 
     await this.repo.resetLoginSecurity(user.id);
+    await this.repo.touchLastSeen(user.id);
     const refresh = this.createRefreshToken();
     const session = await this.repo.createSession(user.id, refresh.hash, refresh.expiresAt);
     return this.buildAuthResult(user, session.id, refresh.token);

@@ -41,6 +41,8 @@ export * from './modules/acc/auth/auth.repository';
 export * from './modules/acc/auth/password-hasher.service';
 export * from './modules/acc/auth/jwt-auth.guard';
 export * from './modules/acc/auth/captcha-verifier';
+export * from './modules/acc/users.repository';
+export * from './modules/acc/users.service';
 export * from './modules/acc/user.mapper';
 export * from './modules/health/health.module';
 export * from './modules/health/health.controller';

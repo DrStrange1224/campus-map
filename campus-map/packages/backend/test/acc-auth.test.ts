@@ -63,6 +63,7 @@ function createAuthHarness() {
     getLoginSecurity: vi.fn(),
     recordFailedLogin: vi.fn(),
     resetLoginSecurity: vi.fn(),
+    touchLastSeen: vi.fn().mockResolvedValue(undefined),
     consumeIpLoginAttempt: vi.fn().mockResolvedValue({
       attempts: 1,
       window_started_at: new Date(),

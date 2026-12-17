@@ -77,6 +77,10 @@ export class AuthRepository {
     return result.rows[0] ?? null;
   }
 
+  async touchLastSeen(userId: string): Promise<void> {
+    await this.db.query('UPDATE users SET last_seen_at = now() WHERE id = $1', [userId]);
+  }
+
   async createUserWithSession(input: {
     username: string;
     password_hash: string;

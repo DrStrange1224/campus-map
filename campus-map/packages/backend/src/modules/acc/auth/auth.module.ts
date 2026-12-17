@@ -12,6 +12,8 @@ import { CAPTCHA_VERIFIER, PassThroughCaptchaVerifier } from './captcha-verifier
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { PasswordHasher } from './password-hasher.service';
 import { UsersController } from './users.controller';
+import { UsersRepository } from '../users.repository';
+import { UsersService } from '../users.service';
 
 @Module({
   imports: [
@@ -31,6 +33,8 @@ import { UsersController } from './users.controller';
     AuthRepository,
     AuthService,
     PasswordHasher,
+    UsersRepository,
+    UsersService,
     {
       provide: CAPTCHA_VERIFIER,
       useClass: PassThroughCaptchaVerifier,
@@ -40,6 +44,6 @@ import { UsersController } from './users.controller';
       useClass: JwtAuthGuard,
     },
   ],
-  exports: [AuthService, AuthRepository, PasswordHasher, JwtModule],
+  exports: [AuthService, AuthRepository, PasswordHasher, UsersService, JwtModule],
 })
 export class AuthModule {}
