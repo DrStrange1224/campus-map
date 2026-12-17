@@ -94,7 +94,7 @@ describe('CommentsService', () => {
       mentions: vi.fn().mockResolvedValue([]),
       resolveUsernames: vi.fn().mockResolvedValue([]),
       create: vi.fn().mockResolvedValue(commentId),
-      softDelete: vi.fn().mockResolvedValue(undefined),
+      setStatus: vi.fn().mockResolvedValue(undefined),
     };
     const markers = { get: vi.fn().mockResolvedValue(makeMarker()) };
     const notifications = { notify: vi.fn().mockResolvedValue({ id: 'n1' }) };
@@ -215,7 +215,7 @@ describe('CommentsService', () => {
     repo.findById.mockResolvedValue(makeComment());
 
     await service.remove(commentId, viewer);
-    expect(repo.softDelete).toHaveBeenCalledWith(commentId);
+    expect(repo.setStatus).toHaveBeenCalledWith(commentId, 'deleted');
     expect(realtime.publish).toHaveBeenCalledWith(
       'comment.hidden',
       [`marker:${markerId}`],

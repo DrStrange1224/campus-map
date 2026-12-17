@@ -3,6 +3,7 @@ import type {
   MeDto,
   PublicProfileDto,
   UpdateProfileInput,
+  UserBriefDto,
   UsersService as UsersServiceContract,
   Viewer,
 } from '@campus-map/shared';
@@ -54,6 +55,25 @@ export class UsersService implements UsersServiceContract {
       throw new AppException('MARKER_NOT_FOUND', { detail: 'Пользователь не найден' });
     }
     return toPublicProfileDto(user);
+  }
+
+  async changeRole(
+    viewer: Viewer,
+    id: string,
+    role: UserBriefDto['role'],
+  ): Promise<UserBriefDto> {
+    if (viewer.role !== 'admin') {
+      throw new AppException('FORBIDDEN_ROLE', {
+        detail: 'Назначать роли может только администратор',
+      });
+    }
+    const updated = await this.repo.updateRole(id, role);
+    if (!updated) {
+      throw new AppException('MARKER_NOT_FOUND', {
+        detail: 'Пользователь не найден',
+      });
+    }
+    return toUserBriefDto(updated);
   }
 }
 

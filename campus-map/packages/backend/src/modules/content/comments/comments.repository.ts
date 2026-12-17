@@ -142,10 +142,13 @@ export class CommentsRepository {
     });
   }
 
-  async softDelete(id: string): Promise<void> {
+  async setStatus(
+    id: string,
+    status: 'published' | 'hidden' | 'deleted',
+  ): Promise<void> {
     await this.db.query(
-      `UPDATE comments SET status = 'deleted' WHERE id = $1::uuid`,
-      [id],
+      `UPDATE comments SET status = $2 WHERE id = $1::uuid`,
+      [id, status],
     );
   }
 }

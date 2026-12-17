@@ -142,4 +142,24 @@ describe('UsersService', () => {
     expect(dto).not.toHaveProperty('password_hash');
     expect(dto.faculty).toBeNull();
   });
+
+  it('назначает роль только администратор', async () => {
+    const { repo, service } = createService();
+    repo.update = repo.update as unknown;
+    const updateRole = vi.fn().mockResolvedValue(makeUser({ role: 'official' }));
+    (repo as unknown as { updateRole: typeof updateRole }).updateRole = updateRole;
+
+    await expect(
+      service.changeRole(viewer, viewer.id, 'official'),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN_ROLE', status: 403 });
+
+    const result = await service.changeRole(
+      { ...viewer, role: 'admin' },
+      viewer.id,
+      'official',
+    );
+    expect(updateRole).toHaveBeenCalledWith(viewer.id, 'official');
+    expect(result.is_official).toBe(true);
+    expect(result.role).toBe('official');
+  });
 });

@@ -36,6 +36,11 @@ export interface UpdateProfileInput {
   privacy_settings?: Partial<PrivacySettingsDto>;
 }
 
+/** Тело PATCH /users/{id}/role — назначение роли администратором (FR-18). */
+export interface ChangeRoleRequest {
+  role: Role;
+}
+
 /** Публичный профиль другого пользователя (GET /users/{id}). */
 export interface PublicProfileDto extends UserBriefDto {
   /** null, если скрыто настройками приватности. */

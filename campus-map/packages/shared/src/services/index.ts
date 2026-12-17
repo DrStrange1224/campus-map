@@ -13,6 +13,7 @@ import type {
   MeDto,
   PublicProfileDto,
   UpdateProfileInput,
+  UserBriefDto,
 } from '../dto/users';
 import type { BuildingDto, FloorDto, PoiDto, RoomDto, SearchResultDto } from '../dto/geo';
 import type { CreateMarkerCommand, MarkerDto, UpdateMarkerCommand } from '../dto/markers';
@@ -70,6 +71,7 @@ export interface UsersService {
   me(viewer: Viewer): Promise<MeDto>;
   updateMe(viewer: Viewer, patch: UpdateProfileInput): Promise<MeDto>;
   publicProfile(id: Uuid): Promise<PublicProfileDto>;
+  changeRole(viewer: Viewer, id: Uuid, role: Role): Promise<UserBriefDto>;
 }
 
 export interface GeoService {

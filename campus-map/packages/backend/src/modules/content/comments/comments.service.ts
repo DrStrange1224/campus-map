@@ -210,12 +210,54 @@ export class CommentsService implements CommentsServiceContract {
         detail: 'Удалить комментарий может автор или модератор',
       });
     }
-    await this.repo.softDelete(commentId);
+    await this.repo.setStatus(commentId, 'deleted');
     const rooms: RealtimeRoom[] = [`marker:${comment.marker_id}`];
     await this.realtime.publish('comment.hidden', rooms, {
       comment_id: commentId,
       marker_id: comment.marker_id,
     });
+  }
+
+  /** Служебные методы для MOD/REPORTS: сырые данные и смена статуса. */
+  async lookupRaw(commentId: string): Promise<CommentRow | null> {
+    return this.repo.findById(commentId);
+  }
+
+  async getPublishedForReport(
+    commentId: string,
+    viewer: Viewer,
+  ): Promise<{ comment: CommentRow; marker: MarkerDto }> {
+    const comment = await this.repo.findById(commentId);
+    if (!comment || comment.status !== 'published') {
+      throw new AppException('COMMENT_NOT_FOUND', {
+        detail: 'Комментарий не найден',
+      });
+    }
+    const marker = await this.markers.get(comment.marker_id, viewer);
+    return { comment, marker };
+  }
+
+  async moderationStatus(
+    commentId: string,
+    status: 'published' | 'hidden' | 'deleted',
+  ): Promise<void> {
+    const comment = await this.repo.findById(commentId);
+    await this.repo.setStatus(commentId, status);
+    if (comment && status !== 'published') {
+      const rooms: RealtimeRoom[] = [`marker:${comment.marker_id}`];
+      await this.realtime.publish('comment.hidden', rooms, {
+        comment_id: commentId,
+        marker_id: comment.marker_id,
+      });
+    }
+  }
+
+  async moderationPreview(commentId: string): Promise<string | null> {
+    const comment = await this.repo.findById(commentId);
+    if (!comment) return null;
+    return comment.text.length > 200
+      ? `${comment.text.slice(0, 197)}...`
+      : comment.text;
   }
 
   private async page(

@@ -10,6 +10,7 @@ import { UploadsModule } from './modules/content/uploads/uploads.module';
 import { MarkersModule } from './modules/content/markers/markers.module';
 import { CommentsModule } from './modules/content/comments/comments.module';
 import { NotificationsModule } from './modules/content/notifications/notifications.module';
+import { ModModule } from './modules/mod/mod.module';
 import { GeoModule } from './modules/geodata/geo.module';
 import { HealthModule } from './modules/health/health.module';
 import { RealtimeModule } from './modules/rt/realtime.module';
@@ -25,6 +26,7 @@ import { RealtimeModule } from './modules/rt/realtime.module';
     MarkersModule,
     NotificationsModule,
     CommentsModule,
+    ModModule,
     GeoModule,
     HealthModule,
   ],

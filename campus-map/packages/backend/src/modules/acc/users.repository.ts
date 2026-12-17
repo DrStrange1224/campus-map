@@ -57,4 +57,15 @@ export class UsersRepository {
     );
     return result.rows[0] ?? null;
   }
+
+  async updateRole(id: string, role: Role): Promise<PublicUserRecord | null> {
+    const result = await this.db.query<PublicUserRecord>(
+      `UPDATE users SET role = $2 WHERE id = $1
+       RETURNING id, username, password_hash, display_name, faculty, course,
+                 avatar_url, role, privacy_settings, is_blocked,
+                 created_at, updated_at, last_seen_at`,
+      [id, role],
+    );
+    return result.rows[0] ?? null;
+  }
 }

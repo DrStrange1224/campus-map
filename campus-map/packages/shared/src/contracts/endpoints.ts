@@ -5,7 +5,7 @@ import type { CreateMarkerCommand, MarkerDto, MarkerLikeDto, UpdateMarkerCommand
 import type { CommentDto, CreateCommentRequest } from '../dto/comments';
 import type { ApplyModerationActionRequest, ModerationActionDto, ReportDto, CreateReportRequest } from '../dto/moderation';
 import type { NotificationDto } from '../dto/notifications';
-import type { MeDto, PublicProfileDto, UpdateProfileInput } from '../dto/users';
+import type { ChangeRoleRequest, MeDto, PublicProfileDto, UpdateProfileInput, UserBriefDto } from '../dto/users';
 import type { PresignUploadRequest, PresignedUploadDto } from '../dto/uploads';
 import type { RealtimeTicketDto } from '../dto/realtime';
 import type { Page } from '../base';
@@ -33,6 +33,7 @@ export const ROUTES = {
     me: '/users/me',
     changePassword: '/users/me/password',
     byId: (id: Uuid) => `/users/${id}`,
+    role: (id: Uuid) => `/users/${id}/role`,
   },
   geo: {
     buildings: '/buildings',
@@ -96,6 +97,7 @@ export interface ApiEndpoints {
   'GET /users/me': { auth: true; response: MeDto };
   'PATCH /users/me': { auth: true; request: UpdateProfileInput; response: MeDto };
   'GET /users/{id}': { auth: true; response: PublicProfileDto };
+  'PATCH /users/{id}/role': { auth: true; request: ChangeRoleRequest; response: UserBriefDto };
 
   'GET /buildings': { auth: true; response: BuildingDto[] };
   'GET /buildings/{id}': { auth: true; response: BuildingDto };

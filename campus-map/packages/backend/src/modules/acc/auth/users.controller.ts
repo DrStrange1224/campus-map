@@ -10,12 +10,15 @@ import {
   Post,
 } from '@nestjs/common';
 import { z } from 'zod';
-import type {
-  ChangePasswordRequest,
-  MeDto,
-  PublicProfileDto,
-  UpdateProfileInput,
-  Viewer,
+import {
+  ROLES,
+  type ChangePasswordRequest,
+  type ChangeRoleRequest,
+  type MeDto,
+  type PublicProfileDto,
+  type UpdateProfileInput,
+  type UserBriefDto,
+  type Viewer,
 } from '@campus-map/shared';
 import { CurrentViewer } from '../../../common/auth/current-viewer.decorator';
 import { ZodValidationPipe } from '../../../common/http/zod-validation.pipe';
@@ -24,6 +27,7 @@ import { changePasswordRequestSchema, updateProfileRequestSchema } from './auth.
 import { UsersService } from '../users.service';
 
 const userIdSchema = z.string().uuid();
+const changeRoleSchema = z.object({ role: z.enum(ROLES) });
 
 @Controller('users')
 export class UsersController {
@@ -59,5 +63,14 @@ export class UsersController {
     @Param('id', new ZodValidationPipe(userIdSchema)) id: string,
   ): Promise<PublicProfileDto> {
     return this.users.publicProfile(id);
+  }
+
+  @Patch(':id/role')
+  changeRole(
+    @CurrentViewer() viewer: Viewer,
+    @Param('id', new ZodValidationPipe(userIdSchema)) id: string,
+    @Body(new ZodValidationPipe(changeRoleSchema)) body: ChangeRoleRequest,
+  ): Promise<UserBriefDto> {
+    return this.users.changeRole(viewer, id, body.role);
   }
 }

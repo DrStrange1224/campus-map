@@ -111,9 +111,17 @@ npm test
 - [x] `DELETE /api/v1/comments/{id}` — мягкое удаление автором или модератором; дочерние комментарии сохраняются, событие `comment.hidden`.
 - [x] `GET /api/v1/notifications`, `POST /api/v1/notifications/{id}/read`, `POST /api/v1/notifications/read-all` — лента уведомлений с `unread_only` и курсором.
 
+### Шаг 10. Модерация, жалобы и роли (FR-17, FR-18, NFR-05)
+
+- [x] `POST /api/v1/reports`: жалоба ровно на одну метку или комментарий, `409 ALREADY_REPORTED` при повторе, `409 MARKER_EXPIRED` для истёкшего контента.
+- [x] Автоматическое скрытие метки/комментария при 3+ pending-жалобах с событием `marker.hidden` (`reason: auto_reports`) или `comment.hidden` и без записи в аудит-лог.
+- [x] `GET /api/v1/moderation/queue`, `GET /api/v1/moderation/reports/{id}`: доступ только модератору/администратору, фильтр по статусу, предпросмотр цели, курсорная пагинация.
+- [x] `POST /api/v1/moderation/actions`: `approve`/`hide`/`delete` для меток и комментариев, `block`/`unblock` для пользователей (отзыв всех сессий, событие `user.blocked`), обновление статуса жалобы (`rejected`/`resolved`), запись в append-only аудит-лог `moderation_actions`.
+- [x] `GET /api/v1/moderation/actions`: аудит-лог действий с курсорной пагинацией, только модератор/админ.
+- [x] `PATCH /api/v1/users/{id}/role`: назначение роли (`student`/`moderator`/`official`/`admin`) только администратором; новая роль применяется на следующем запросе (guard читает роль из БД), официальные пользователи получают `is_official: true`.
+
 ### Следующие шаги
 
-- [ ] `MOD`: жалобы, очередь модерации, аудит-лог, роли (FR-17, FR-18).
 - [ ] `RT`: WebSocket-шлюз, комнаты, `seq`/`resume`, тикеты (FR-12, FR-15).
 - [ ] Сквозное ограничение частоты запросов и OpenAPI.
 

@@ -504,6 +504,45 @@ export class MarkersService implements MarkersServiceContract {
     return dto;
   }
 
+  /**
+   * Служебные методы для MOD: доступ к любой метке без фильтра видимости,
+   * изменение статуса с публикацией realtime-события и предпросмотр.
+   */
+  async lookupRaw(id: string): Promise<MarkerRow | null> {
+    return this.repo.findById(id, id);
+  }
+
+  async moderationStatus(
+    id: string,
+    status: 'published' | 'hidden' | 'deleted',
+    reason: 'moderation' | 'auto_reports' = 'moderation',
+  ): Promise<void> {
+    await this.repo.setStatus(id, status);
+    if (status === 'published') {
+      const row = await this.repo.findById(id, id);
+      if (row) {
+        const [dto] = await this.toDtos([row]);
+        await this.realtime.publish(
+          'marker.updated',
+          ['map:global', `marker:${id}`],
+          { marker: dto!, changed_fields: ['status'] },
+        );
+      }
+      return;
+    }
+    await this.realtime.publish(
+      'marker.hidden',
+      ['map:global', `marker:${id}`],
+      { marker_id: id, reason },
+    );
+  }
+
+  async moderationPreview(id: string): Promise<string | null> {
+    const row = await this.repo.findById(id, id);
+    if (!row) return null;
+    return row.text.length > 200 ? `${row.text.slice(0, 197)}...` : row.text;
+  }
+
   private async requirePublished(id: string, viewer: Viewer): Promise<MarkerRow> {
     const row = await this.repo.findById(id, viewer.id);
     if (!row || !this.canView(row, viewer) || row.status !== 'published') {
