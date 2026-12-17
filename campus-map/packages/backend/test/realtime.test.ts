@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { createHash } from 'node:crypto';
-import { createServer } from 'node:http';
+import { createServer, type Server as HttpServer } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpAdapterHost } from '@nestjs/core';
 import { WebSocket } from 'ws';
@@ -93,6 +93,7 @@ function makeEvent(overrides: Partial<DomainEvent> = {}): DomainEvent {
 function createGatewayHarness(options: {
   consumed?: ConsumedTicket | null;
   config?: Partial<Pick<AppConfigService, 'host' | 'port' | 'realtimePublicUrl'>>;
+  httpServer?: HttpServer;
 } = {}) {
   let eventListener: ((event: DomainEvent) => void) | undefined;
   const realtime = {
@@ -121,7 +122,11 @@ function createGatewayHarness(options: {
     realtimePublicUrl: options.config?.realtimePublicUrl ?? '',
   };
   const adapterHost = {
-    httpAdapter: { getInstance: () => undefined },
+    httpAdapter: {
+      getHttpServer: () => options.httpServer,
+      // Как у ExpressAdapter: getInstance() отдаёт приложение, а не сервер.
+      getInstance: () => undefined,
+    },
   };
   const gateway = new GatewayService(
     realtime as unknown as RealtimeService,
@@ -432,10 +437,12 @@ describe('RealtimeGatewayService', () => {
   });
 
   it('принимает реальное WebSocket-соединение по /ws?ticket=...', async () => {
-    const { gateway } = setup();
     const server = createServer();
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    gateway.attachServer(server);
+    const { gateway } = createGatewayHarness({ httpServer: server });
+    gateway.onModuleInit();
+    gateways.push(gateway);
+    gateway.onApplicationBootstrap();
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 0;
 

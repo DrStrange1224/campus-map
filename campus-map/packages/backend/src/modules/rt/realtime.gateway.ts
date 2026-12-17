@@ -164,9 +164,11 @@ export class RealtimeGatewayService
   }
 
   onApplicationBootstrap(): void {
-    const server = this.adapterHost.httpAdapter?.getInstance?.() as
-      | HttpServer
-      | undefined;
+    // ExpressAdapter.getInstance() возвращает Express-приложение, а не
+    // HTTP-сервер, поэтому upgrade-события нужно вешать на getHttpServer().
+    const adapter = this.adapterHost.httpAdapter;
+    const server = (adapter?.getHttpServer?.() ??
+      adapter?.getInstance?.()) as HttpServer | undefined;
     if (server) {
       this.attachServer(server);
     }
