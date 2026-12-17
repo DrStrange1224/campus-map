@@ -10,7 +10,7 @@ import type { CampusApi } from '../api/types';
 import { Icon } from '../components/Icon';
 import { MiniMap } from '../components/LeafletMaps';
 import { ReportDialog } from '../components/ReportDialog';
-import { Avatar, TopBar, TypeTag } from '../components/ui';
+import { Avatar, PhotoThumb, TopBar, TypeTag } from '../components/ui';
 import { describeApiError, type Lang, type Translate } from '../i18n';
 import { isModeratorRole, isOfficialUser } from '../meta';
 import { formatDateTime, timeAgo } from '../utils/format';
@@ -456,6 +456,16 @@ export function DetailsScreen({
         </div>
 
         <h2 className="detail-title">{marker.text}</h2>
+
+        {marker.photos.length > 0 ? (
+          <div className="detail-photos">
+            {[...marker.photos]
+              .sort((a, b) => a.sort_order - b.sort_order)
+              .map((photo) => (
+                <PhotoThumb key={photo.id} photo={photo} t={t} />
+              ))}
+          </div>
+        ) : null}
 
         <div className="detail-meta">
           <Avatar user={marker.author} size="sm" />

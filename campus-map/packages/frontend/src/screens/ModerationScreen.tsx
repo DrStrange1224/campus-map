@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import {
   PAGINATION,
   type ApplyModerationActionRequest,
+  type MarkerPhotoDto,
   type MeDto,
   type ModerationActionDto,
   type ReportDto,
 } from '@campus-map/shared';
 import type { CampusApi } from '../api/types';
 import { Icon } from '../components/Icon';
-import { TopBar } from '../components/ui';
+import { PhotoThumb, TopBar } from '../components/ui';
 import { describeApiError, type Lang, type Translate, type TranslationKey } from '../i18n';
 import { REPORT_REASON_KEYS, isModeratorRole } from '../meta';
 import { timeAgo } from '../utils/format';
@@ -27,12 +28,14 @@ interface TargetInfo {
   authorName: string | null;
   authorId: string | null;
   markerStatus: string | null;
+  photos: MarkerPhotoDto[];
 }
 
 const EMPTY_TARGET_INFO: TargetInfo = {
   authorName: null,
   authorId: null,
   markerStatus: null,
+  photos: [],
 };
 
 /** Панель модерации: очередь жалоб, быстрые действия с причиной и журнал аудита (FR-18, NFR-05). */
@@ -77,6 +80,15 @@ export function ModerationScreen({
               authorName: marker.author.display_name,
               authorId: marker.author.id,
               markerStatus: marker.status,
+              photos: marker.photos,
+            };
+          } else if (target.type === 'comment') {
+            const comment = await api.comments.byId(target.id);
+            info = {
+              authorName: comment.author.display_name,
+              authorId: comment.author.id,
+              markerStatus: comment.status === 'hidden' ? 'hidden' : null,
+              photos: [],
             };
           }
         } catch {
@@ -253,6 +265,15 @@ export function ModerationScreen({
                   <b>{t(`moderation.target.${report.target.type}`)}:</b>{' '}
                   {report.target.preview}
                 </div>
+                {info.photos.length > 0 ? (
+                  <div className="report__photos">
+                    {[...info.photos]
+                      .sort((a, b) => a.sort_order - b.sort_order)
+                      .map((photo) => (
+                        <PhotoThumb key={photo.id} photo={photo} t={t} />
+                      ))}
+                  </div>
+                ) : null}
                 <div className="report__meta">
                   {t('moderation.author', { author })} ·{' '}
                   {t('moderation.reportedBy', { username: report.reporter.username })} ·{' '}

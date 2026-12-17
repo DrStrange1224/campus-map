@@ -97,6 +97,7 @@ export interface CampusApi {
 
   readonly comments: {
     list(markerId: string, query?: PaginationParams): Promise<Page<CommentDto>>;
+    byId(commentId: string): Promise<CommentDto>;
     replies(commentId: string, query?: PaginationParams): Promise<Page<CommentDto>>;
     create(markerId: string, cmd: CreateCommentRequest): Promise<CommentDto>;
     remove(commentId: string): Promise<void>;

@@ -555,6 +555,9 @@ h1, h2, h3, h4, p { margin: 0; }
 .detail-meta b { color: #28313c; }
 .detail-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .detail-actions--danger { margin-top: 8px; }
+.detail-photos, .report__photos { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; padding-bottom: 2px; }
+.photothumb { flex: 0 0 auto; width: 128px; height: 84px; border-radius: 12px; overflow: hidden; background: #eef1f5; border: 1px solid var(--line); }
+.photothumb__img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .avatar { border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 650; flex: 0 0 auto; background: linear-gradient(135deg, #8aa4c8, #5d7ba3); }
 .avatar--sm { width: 28px; height: 28px; font-size: 0.6875rem; }
 .avatar--md { width: 36px; height: 36px; font-size: 0.75rem; }

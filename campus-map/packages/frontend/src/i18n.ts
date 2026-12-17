@@ -238,6 +238,7 @@ const ru = {
   'details.commentTooLong': 'Комментарий не длиннее {max} символов',
   'details.reportHidden': '3 жалобы: метка скрыта до решения модератора',
   'details.official': 'Официально',
+  'details.photoAlt': 'Фото к метке',
 
   'report.title': 'Пожаловаться',
   'report.hint': 'Выберите причину — жалоба уйдёт в очередь модерации (FR-17).',
@@ -632,6 +633,7 @@ const en: Record<TranslationKey, string> = {
   'details.commentTooLong': 'Comment must be at most {max} characters',
   'details.reportHidden': '3 reports: marker hidden until a moderator decides',
   'details.official': 'Official',
+  'details.photoAlt': 'Photo attached to marker',
 
   'report.title': 'Report',
   'report.hint': 'Choose a reason — the report goes to the moderation queue (FR-17).',

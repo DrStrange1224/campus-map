@@ -251,6 +251,8 @@ export function createHttpCampusApi(options: HttpApiOptions = {}): CampusApi {
   const comments: CampusApi['comments'] = {
     list: (markerId: string, query?: PaginationParams) =>
       request<Page<CommentDto>>(ROUTES.markers.comments(markerId), { method: 'GET', query }),
+    byId: (commentId: string) =>
+      request<CommentDto>(ROUTES.comments.byId(commentId), { method: 'GET' }),
     replies: (commentId: string, query?: PaginationParams) =>
       request<Page<CommentDto>>(ROUTES.comments.replies(commentId), { method: 'GET', query }),
     create: (markerId: string, cmd: CreateCommentRequest) =>

@@ -214,6 +214,7 @@ export class MockCampusApi implements CampusApi {
 
     this.comments = {
       list: (markerId, query) => this.listComments(markerId, query),
+      byId: (commentId) => this.getComment(commentId),
       replies: (commentId, query) => this.listReplies(commentId, query),
       create: (markerId, cmd) => this.createComment(markerId, cmd),
       remove: (commentId) => this.removeComment(commentId),
@@ -1084,6 +1085,14 @@ export class MockCampusApi implements CampusApi {
       .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
       .map((c) => this.commentDto(c));
     return pageOf(roots, query);
+  }
+
+  private async getComment(commentId: string): Promise<CommentDto> {
+    const viewer = this.requireViewer();
+    const comment = this.seed.comments.find((c) => c.id === commentId);
+    if (!comment || comment.status === 'deleted') throw apiError('COMMENT_NOT_FOUND');
+    this.findMarkerOrThrow(comment.marker_id, viewer);
+    return this.commentDto(comment);
   }
 
   private async listReplies(commentId: string, query?: PaginationParams): Promise<Page<CommentDto>> {

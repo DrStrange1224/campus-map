@@ -1,9 +1,24 @@
 import type { ReactNode } from 'react';
-import type { MarkerDto, MarkerType, UserBriefDto } from '@campus-map/shared';
+import type { MarkerDto, MarkerPhotoDto, MarkerType, UserBriefDto } from '@campus-map/shared';
 import { Icon } from './Icon';
-import { MARKER_META, avatarGradient, typeLabelKey } from '../meta';
+import { MARKER_META, avatarGradient, isOfficialUser, typeLabelKey } from '../meta';
 import type { Lang, Translate } from '../i18n';
 import { initials, timeAgo } from '../utils/format';
+import { resolvePhotoUrl } from '../utils/photos';
+
+/** Фото метки: mock-ссылки показываются как SVG-заглушка, реальные — через <img>. */
+export function PhotoThumb({ photo, t }: { photo: MarkerPhotoDto; t: Translate }) {
+  return (
+    <span className="photothumb">
+      <img
+        src={resolvePhotoUrl(photo.url)}
+        alt={t('details.photoAlt')}
+        className="photothumb__img"
+        loading="lazy"
+      />
+    </span>
+  );
+}
 
 type AvatarUser = Pick<UserBriefDto, 'display_name' | 'role'>;
 
@@ -123,6 +138,9 @@ export function MarkerRow({ marker, place, lang, t, onOpen }: MarkerRowProps) {
       <span className="mrow__body">
         <span className="mrow__title">{marker.text}</span>
         <span className="mrow__meta">
+          {isOfficialUser(marker.author) ? (
+            <span className="tag tag--official">{t('details.official')}</span>
+          ) : null}
           {metaParts.join(' · ')}
           {marker.is_expired ? <span className="tag tag--muted mrow__archive">{t('map.archiveTag')}</span> : null}
         </span>
