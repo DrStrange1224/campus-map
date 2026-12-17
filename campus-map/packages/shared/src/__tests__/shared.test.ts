@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+  API_BASE_URL,
   API_ERROR_CODES,
+  DEFAULT_API_PORT,
+  DEFAULT_BIND_HOST,
   ERROR_HTTP_STATUS,
   MARKER_TYPES,
   MARKER_TYPE_RULES,
+  PRODUCTION_API_BASE_URL,
   REALTIME_CLOSE_CODES,
   REALTIME_EVENT_TYPES,
   REALTIME_POLICY,
   ROOMS,
   ROUTES,
+  buildApiBaseUrl,
+  buildRealtimeUrl,
   getPasswordIssues,
   isApiErrorCode,
   isProblemDetails,
@@ -38,6 +44,30 @@ describe('контракт ошибок', () => {
         fields: [{ field: 'text', code: 'REQUIRED', message: 'Укажите текст' }],
       }),
     ).toBe(true);
+  });
+});
+
+describe('сетевые адреса PoC', () => {
+  it('по умолчанию использует HTTP/localhost, а не production-домен', () => {
+    expect(API_BASE_URL).toBe('http://localhost:3000/api/v1');
+    expect(DEFAULT_API_PORT).toBe(3000);
+    expect(DEFAULT_BIND_HOST).toBe('0.0.0.0');
+    expect(PRODUCTION_API_BASE_URL).toBe('https://api.campus-map.ru/api/v1');
+  });
+
+  it('собирает URL для локального IP и нестандартного порта', () => {
+    expect(buildApiBaseUrl({ host: '192.168.1.42', port: 3100 })).toBe(
+      'http://192.168.1.42:3100/api/v1',
+    );
+    expect(buildApiBaseUrl({ protocol: 'http', host: '10.0.0.5', port: 80 })).toBe(
+      'http://10.0.0.5/api/v1',
+    );
+    expect(buildRealtimeUrl({ host: '192.168.1.42', port: 3100 })).toBe(
+      'ws://192.168.1.42:3100/ws',
+    );
+    expect(buildRealtimeUrl({ protocol: 'https', host: 'api.example.test' })).toBe(
+      'wss://api.example.test:3000/ws',
+    );
   });
 });
 

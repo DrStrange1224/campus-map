@@ -1,12 +1,22 @@
-export { API_BASE_URL, API_PREFIX, ROUTES } from '@campus-map/shared';
+import {
+  API_BASE_URL,
+  API_PREFIX,
+  HEALTH_PATH,
+  REALTIME_URL,
+  ROUTES,
+} from '@campus-map/shared';
+
+export { API_BASE_URL, API_PREFIX, REALTIME_URL, ROUTES };
 
 /**
  * Публичный вход пакета бэкенда: приложение NestJS и его конфигурация.
+ * Значения по умолчанию рассчитаны на локальный HTTP PoC (localhost/LAN IP).
  */
 export const backendContract = {
-  apiBaseUrl: 'https://api.campus-map.ru/api/v1',
-  apiPrefix: '/api/v1',
-  healthPath: '/health',
+  apiBaseUrl: API_BASE_URL,
+  apiPrefix: API_PREFIX,
+  realtimeUrl: REALTIME_URL,
+  healthPath: HEALTH_PATH,
 } as const;
 
 export type BackendContract = typeof backendContract;

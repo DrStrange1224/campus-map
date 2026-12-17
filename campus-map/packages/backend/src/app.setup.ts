@@ -1,6 +1,12 @@
 import { NestFactory } from '@nestjs/core';
 import { type INestApplication, RequestMethod } from '@nestjs/common';
-import { API_PREFIX } from '@campus-map/shared';
+import {
+  API_PREFIX,
+  HEADERS,
+  HEALTH_PATH,
+  METRICS_PATH,
+  READINESS_PATH,
+} from '@campus-map/shared';
 import { AppModule } from './app.module';
 import { AppConfigService } from './config/app-config.service';
 
@@ -12,16 +18,17 @@ export function configureApp(app: INestApplication): void {
 
   app.setGlobalPrefix(API_PREFIX.replace(/^\/+/, ''), {
     exclude: [
-      { path: 'health', method: RequestMethod.GET },
-      { path: 'health/ready', method: RequestMethod.GET },
-      { path: 'metrics', method: RequestMethod.GET },
+      { path: HEALTH_PATH.replace(/^\/+/, ''), method: RequestMethod.GET },
+      { path: READINESS_PATH.replace(/^\/+/, ''), method: RequestMethod.GET },
+      { path: METRICS_PATH.replace(/^\/+/, ''), method: RequestMethod.GET },
     ],
   });
 
   const origins = config.corsOrigins;
   app.enableCors({
-    origin: origins.length > 0 ? origins : false,
+    origin: origins.includes('*') ? '*' : origins.length > 0 ? origins : false,
     credentials: false,
+    exposedHeaders: [HEADERS.requestId, HEADERS.retryAfter],
   });
 
   app.enableShutdownHooks();

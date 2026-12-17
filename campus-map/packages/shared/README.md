@@ -68,6 +68,29 @@ const status = ERROR_HTTP_STATUS.VALIDATION_ERROR; // 422
 // Ответ с ошибкой имеет Content-Type: application/problem+json
 ```
 
+### Адреса API и локальный HTTP/LAN-режим
+
+Для локального PoC и тестирования без домена и HTTPS пакет по умолчанию отдаёт HTTP/WS-адреса:
+
+```ts
+import {
+  API_BASE_URL,            // 'http://localhost:3000/api/v1'
+  REALTIME_URL,            // 'ws://localhost:3000/ws'
+  buildApiBaseUrl,
+  buildRealtimeUrl,
+  PRODUCTION_API_BASE_URL, // 'https://api.campus-map.ru/api/v1'
+} from '@campus-map/shared';
+
+// Клиент на другом устройстве в той же LAN:
+buildApiBaseUrl({ host: '192.168.1.42', port: 3000 }); // 'http://192.168.1.42:3000/api/v1'
+buildRealtimeUrl({ host: '192.168.1.42', port: 3000 }); // 'ws://192.168.1.42:3000/ws'
+
+// При переходе на HTTPS тот же хелпер вернёт wss://
+buildRealtimeUrl({ protocol: 'https', host: 'api.example.test', port: 443 }); // 'wss://api.example.test/ws'
+```
+
+`API_CONVENTIONS.transport` фиксирует: production требует HTTPS/TLS 1.2+, локальный PoC работает по HTTP/WS на localhost или LAN IP.
+
 ## Границы ответственности
 
 - **Контракт API:** `src/contracts/*`, `src/dto/*`, `src/base.ts`, `src/enums.ts`.

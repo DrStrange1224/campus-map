@@ -30,7 +30,7 @@ campus-map/
 | `src/base.ts` | `Uuid`, `Timestamp`, `PointDto`, `Page<T>`, `Bbox` | Базовые типы |
 | `src/enums.ts` | `Role`, `MarkerType`, `ContentStatus`, `ReportReason`, `ModerationAction`, `SortOrder`, realtime-типы и др. | Базовые типы и перечисления |
 | `src/dto/*` | Все DTO: пользователи, auth, метки, комментарии, жалобы, модерация, уведомления, геоданные, загрузки, realtime-тикет | Основные DTO |
-| `src/contracts/conventions.ts` | Базовые URL, префикс `/api/v1`, заголовки, TLS/JSON, `ETag`, `Idempotency-Key`, `X-Request-Id`, OpenAPI | Общие соглашения |
+| `src/contracts/conventions.ts` | HTTP/LAN-адреса PoC, production-URL, хелперы `buildApiBaseUrl`/`buildRealtimeUrl`, заголовки, JSON, `ETag`, `Idempotency-Key`, `X-Request-Id`, OpenAPI | Общие соглашения |
 | `src/contracts/errors.ts` | `ProblemDetails` RFC 7807, коды ошибок, HTTP-статусы, guard-функции | Формат ошибки, Коды ошибок |
 | `src/contracts/limits.ts` | Лимиты размеров, частоты, сессий, загрузок, heartbeat и reconnect | Ограничения размеров и частоты |
 | `src/contracts/markers.ts` | Обязательные поля и правила по типам меток | FR-09, FR-10 |

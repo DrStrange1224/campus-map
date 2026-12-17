@@ -7,9 +7,9 @@ import { AppConfigService } from './config/app-config.service';
 async function bootstrap(): Promise<void> {
   const app = await createApp();
   const config = app.get(AppConfigService);
-  await app.listen(config.port);
+  await app.listen(config.port, config.host);
   Logger.log(
-    `Campus Map API is listening on http://localhost:${config.port}${API_PREFIX}`,
+    `Campus Map API is listening on http://${config.host}:${config.port}${API_PREFIX} (LAN/local PoC, no TLS)`,
     'Bootstrap',
   );
 }

@@ -13,8 +13,15 @@ function createHost() {
   const status = vi.fn(() => response);
   const setHeader = vi.fn();
   const response = { json, type, status, setHeader, headersSent: false };
+  const request = {
+    protocol: 'http',
+    headers: { host: '192.168.1.42:3000' },
+  };
   const host = {
-    switchToHttp: () => ({ getResponse: () => response }),
+    switchToHttp: () => ({
+      getResponse: () => response,
+      getRequest: () => request,
+    }),
   } as unknown as ArgumentsHost;
   return { host, response, json, type, status, setHeader };
 }
@@ -42,6 +49,7 @@ describe('ProblemDetailsFilter', () => {
     expect(setHeader).toHaveBeenCalledWith('X-Request-Id', 'req_test');
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({
+        type: 'http://192.168.1.42:3000/problems/validation-error',
         code: 'VALIDATION_ERROR',
         status: 422,
         request_id: 'req_test',

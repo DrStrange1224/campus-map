@@ -5,7 +5,7 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import {
   CONTENT_TYPE_PROBLEM,
   HEADERS,
@@ -40,8 +40,17 @@ const ERROR_TITLES: Record<ApiErrorCode, string> = {
   INTERNAL_ERROR: 'Внутренняя ошибка сервера',
 };
 
-function problemType(code: ApiErrorCode): string {
-  return `https://api.campus-map.ru/problems/${code.toLowerCase().replaceAll('_', '-')}`;
+function problemType(code: ApiErrorCode, request?: Partial<Request>): string {
+  const slug = code.toLowerCase().replaceAll('_', '-');
+  const host = request?.headers?.host;
+  if (host) {
+    const forwarded = request.headers?.['x-forwarded-proto'];
+    const forwardedProto =
+      typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : undefined;
+    const protocol = forwardedProto === 'https' ? 'https' : (request.protocol ?? 'http');
+    return `${protocol}://${host}/problems/${slug}`;
+  }
+  return `https://api.campus-map.ru/problems/${slug}`;
 }
 
 function inferErrorCode(status: number): ApiErrorCode {
@@ -89,7 +98,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   constructor(private readonly requestContext: RequestContextService) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    const response = host.switchToHttp().getResponse<Response>();
+    const http = host.switchToHttp();
+    const request = http.getRequest<Request>();
+    const response = http.getResponse<Response>();
     const requestId = this.requestContext.requestId;
     let status = 500;
     let code: ApiErrorCode = 'INTERNAL_ERROR';
@@ -125,7 +136,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     response.setHeader(HEADERS.requestId, requestId);
 
     const body: ProblemDetails = {
-      type: problemType(code),
+      type: problemType(code, request),
       title: ERROR_TITLES[code],
       status,
       code,

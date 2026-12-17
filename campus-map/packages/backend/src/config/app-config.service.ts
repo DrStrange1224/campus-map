@@ -17,6 +17,10 @@ export class AppConfigService {
     return this.nodeEnv === 'production';
   }
 
+  get host(): string {
+    return this.config.getOrThrow<string>('HOST');
+  }
+
   get port(): number {
     return this.config.getOrThrow<number>('PORT');
   }

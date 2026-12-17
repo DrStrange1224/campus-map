@@ -14,17 +14,18 @@ npm run typecheck
 npm test
 ```
 
-По умолчанию приложение слушает `http://localhost:3000`; API доступен под `/api/v1`, служебные `GET /health` и `GET /metrics` — без префикса.
+По умолчанию приложение слушает `0.0.0.0:3000` по обычному HTTP и доступно как с `localhost`, так и по IP в локальной сети (например, `http://192.168.1.42:3000/api/v1`, WebSocket — `ws://192.168.1.42:3000/ws`). API доступен под `/api/v1`, служебные `GET /health`, `GET /health/ready` и `GET /metrics` — без префикса. Домен и HTTPS для локального PoC не нужны: production-адреса (`https://api.campus-map.ru/api/v1`, `wss://...`) вынесены в `PRODUCTION_*`-константы `@campus-map/shared` и подключаются на этапе развёртывания за TLS-терминатором.
 
 ## Переменные окружения
 
 | Переменная | По умолчанию | Назначение |
 |---|---|---|
 | `NODE_ENV` | `development` | `development` / `test` / `production` |
+| `HOST` | `0.0.0.0` | Интерфейс прослушивания; `0.0.0.0` открывает доступ по LAN IP |
 | `PORT` | `3000` | Порт HTTP-сервера |
 | `DATABASE_URL` | `postgres://campus_map:campus_map@localhost:5432/campus_map` | Подключение к PostgreSQL + PostGIS |
 | `JWT_SECRET` | dev-значение | Секрет подписи access-токенов; в production обязан быть переопределён (≥ 32 символов) |
-| `CORS_ORIGINS` | пусто | Список origin через запятую; пусто — только same-origin |
+| `CORS_ORIGINS` | `*` | Список origin через запятую; `*` разрешает локальные клиенты с любого LAN-origin, пусто — только same-origin |
 
 Конфигурация валидируется Zod при старте (`src/config/env.ts`); некорректные значения останавливают приложение.
 
@@ -49,6 +50,13 @@ npm test
 - [x] Readiness-check `GET /health/ready`: проверяет `SELECT 1`, возвращает `200`/`503` и статус `database: up|down`.
 - [x] Тесты готовности health-controller.
 
+### Шаг 3. Локальный HTTP/LAN-режим PoC
+
+- [x] Базовые адреса `@campus-map/shared` по умолчанию указывают на локальный HTTP: `API_BASE_URL = http://localhost:3000/api/v1`, `REALTIME_URL = ws://localhost:3000/ws`; production-адреса сохранены в `PRODUCTION_API_BASE_URL` / `PRODUCTION_REALTIME_URL`.
+- [x] Хелперы `buildApiBaseUrl()` и `buildRealtimeUrl()` собирают URL для LAN IP и произвольного порта (например, `http://192.168.1.42:3100/api/v1`, `ws://192.168.1.42:3100/ws`); `http` автоматически соответствует `ws`.
+- [x] Бэкенд слушает `HOST=0.0.0.0` и настраиваемый `PORT`; CORS по умолчанию `*` (без credentials — авторизация идёт Bearer-токеном, cookie не используются), клиентам доступны `X-Request-Id` и `Retry-After`.
+- [x] `type` в ProblemDetails строится от фактического `Host`/протокола запроса (`http://<IP>:<PORT>/problems/...`), а не от production-домена.
+
 ### Следующие шаги
 
 - [ ] Модуль `ACC`: регистрация, вход, сессии (JWT + refresh), блокировка после 5 ошибок, смена пароля (FR-01, FR-02).
@@ -68,12 +76,16 @@ packages/backend/
 │   ├── app.setup.ts             # configureApp/createApp
 │   ├── index.ts                 # публичные экспорты пакета
 │   ├── config/                  # env-схема и AppConfigService
+│   ├── database/                # DatabaseService, DatabaseModule, migrate CLI
 │   ├── common/
 │   │   ├── http/                # AppException, ProblemDetailsFilter, ZodValidationPipe
 │   │   └── request-context/     # middleware + AsyncLocalStorage сервис
 │   └── modules/
-│       └── health/              # GET /health, GET /metrics
+│       └── health/              # GET /health, /health/ready, /metrics
+├── migrations/                  # SQL-миграции (001_init.sql, ...)
 └── test/                        # e2e и unit-тесты
 ```
+
+Миграции применяются командой `npm run db:migrate -w @campus-map/backend`; в production доступна `db:migrate:prod` по собранному `dist`.
 
 Правила: модули общаются через сервисные интерфейсы из `@campus-map/shared`, а не через таблицы друг друга (ADR-001); бизнес-ошибки бросаются как `AppException` с кодом из контракта.
