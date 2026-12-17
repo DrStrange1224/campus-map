@@ -66,5 +66,5 @@ npm test            # тесты контрактов shared
 ## Текущее состояние
 
 - `@campus-map/shared` — реализован и покрыт тестами.
-- `@campus-map/backend` — каркас NestJS, конфигурация, health/metrics, `X-Request-Id`, RFC 7807-ошибки и Zod-валидация; ход работ — в [`packages/backend/README.md`](packages/backend/README.md).
+- `@campus-map/backend` — каркас NestJS, PostgreSQL/PostGIS-миграции, локальный HTTP/LAN-режим, health/metrics, RFC 7807-ошибки, Zod-валидация и модуль `ACC` (регистрация, вход, JWT + refresh, блокировки); ход работ — в [`packages/backend/README.md`](packages/backend/README.md).
 - `@campus-map/frontend` — заготовка пакета; ведётся независимо от бэкенда.

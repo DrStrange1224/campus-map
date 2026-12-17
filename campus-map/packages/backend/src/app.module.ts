@@ -5,10 +5,17 @@ import { ProblemDetailsFilter } from './common/http/problem-details.filter';
 import { RequestContextMiddleware } from './common/request-context/request-context.middleware';
 import { RequestContextModule } from './common/request-context/request-context.module';
 import { DatabaseModule } from './database/database.module';
+import { AuthModule } from './modules/acc/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
-  imports: [AppConfigModule, DatabaseModule, RequestContextModule, HealthModule],
+  imports: [
+    AppConfigModule,
+    DatabaseModule,
+    RequestContextModule,
+    AuthModule,
+    HealthModule,
+  ],
   providers: [
     {
       provide: APP_FILTER,

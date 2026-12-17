@@ -1,7 +1,9 @@
 import { Controller, Get, Header, Inject, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { Public } from '../../common/auth/public.decorator';
 import { DatabaseService } from '../../database/database.service';
 
+@Public()
 @Controller()
 export class HealthController {
   constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}

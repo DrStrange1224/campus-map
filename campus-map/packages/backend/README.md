@@ -57,10 +57,21 @@ npm test
 - [x] Бэкенд слушает `HOST=0.0.0.0` и настраиваемый `PORT`; CORS по умолчанию `*` (без credentials — авторизация идёт Bearer-токеном, cookie не используются), клиентам доступны `X-Request-Id` и `Retry-After`.
 - [x] `type` в ProblemDetails строится от фактического `Host`/протокола запроса (`http://<IP>:<PORT>/problems/...`), а не от production-домена.
 
+### Шаг 4. Модуль `ACC`: аутентификация и сессии (FR-01, FR-02)
+
+- [x] `POST /api/v1/auth/register`: нормализация и проверка username, политика пароля из `@campus-map/shared`, хеширование Argon2id, создание пользователя и сессии в транзакции, `409 USERNAME_TAKEN`.
+- [x] `POST /api/v1/auth/login`: проверка пароля, `401 INVALID_CREDENTIALS`, блокировка аккаунта после 5 неудач на 15 минут (`423 ACCOUNT_LOCKED` + `Retry-After`), лимит 100 попыток/мин с IP с требованием капчи (`429 CAPTCHA_REQUIRED` + `Retry-After`).
+- [x] `POST /api/v1/auth/refresh`: ротация refresh-токена; в БД хранится только SHA-256 хеш; повторное использование отозванного токена завершает все сессии пользователя; блокировка пользователя запрещает refresh.
+- [x] `POST /api/v1/auth/logout`: идемпотентный отзыв сессии (требует access-токен).
+- [x] `POST /api/v1/users/me/password`: проверка текущего пароля, `422 WEAK_PASSWORD`, смена хеша и отзыв всех сессий, кроме текущей.
+- [x] Access-токен JWT на 15 минут с `sub`, `role`, `sid`; глобальный `JwtAuthGuard` проверяет активность сессии и блокировку пользователя по БД, публичные маршруты помечаются `@Public()`.
+- [x] Миграция `migrations/002_auth.sql` (`user_login_security`, `login_rate_limits`).
+- [x] Проверка капчи вынесена за интерфейс `CAPTCHA_VERIFIER`; для локального MVP используется заглушка, принимающая непустой токен (заменяется реальным провайдером в production).
+- [x] Unit-тесты `AuthService`/`JwtAuthGuard` и e2e-тесты валидации/защиты маршрутов (`test/acc-auth.test.ts`, `test/app.e2e.test.ts`).
+
 ### Следующие шаги
 
-- [ ] Модуль `ACC`: регистрация, вход, сессии (JWT + refresh), блокировка после 5 ошибок, смена пароля (FR-01, FR-02).
-- [ ] Профиль и приватность (FR-03, FR-04).
+- [ ] Профиль и приватность `GET/PATCH /users/me`, `GET /users/{id}` (FR-03, FR-04).
 - [ ] `GEODATA`: корпуса, этажи, аудитории, POI, поиск (FR-05, FR-06, FR-20).
 - [ ] `CONTENT`: метки, фото, лайки, комментарии, уведомления (FR-09…FR-16).
 - [ ] `MOD`: жалобы, очередь модерации, аудит-лог (FR-17, FR-18).
@@ -81,8 +92,9 @@ packages/backend/
 │   │   ├── http/                # AppException, ProblemDetailsFilter, ZodValidationPipe
 │   │   └── request-context/     # middleware + AsyncLocalStorage сервис
 │   └── modules/
+│       ├── acc/auth/            # регистрация, вход, refresh/logout, смена пароля, JWT-guard
 │       └── health/              # GET /health, /health/ready, /metrics
-├── migrations/                  # SQL-миграции (001_init.sql, ...)
+├── migrations/                  # SQL-миграции (001_init.sql, 002_auth.sql, ...)
 └── test/                        # e2e и unit-тесты
 ```
 

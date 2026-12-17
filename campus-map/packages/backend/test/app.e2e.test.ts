@@ -61,6 +61,41 @@ describe('HTTP foundation', () => {
     expect(typeof response.body.code).toBe('string');
   });
 
+  it('POST /api/v1/auth/register возвращает 422 WEAK_PASSWORD для слабого пароля', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({ username: 'student', password: 'short' })
+      .expect(422);
+    expect(response.headers['content-type']).toContain('application/problem+json');
+    expect(response.body).toMatchObject({
+      code: 'WEAK_PASSWORD',
+      status: 422,
+    });
+  });
+
+  it('POST /api/v1/auth/register возвращает 422 VALIDATION_ERROR с полями', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/auth/register')
+      .send({ username: 'A', password: 'strong-password' })
+      .expect(422);
+    expect(response.body).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      status: 422,
+    });
+    expect(response.body.fields[0].field).toBe('username');
+  });
+
+  it('защищённый маршрут без токена возвращает 401 TOKEN_INVALID', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/users/me/password')
+      .send({ current_password: 'old-password', new_password: 'new-password' })
+      .expect(401);
+    expect(response.body).toMatchObject({
+      code: 'TOKEN_INVALID',
+      status: 401,
+    });
+  });
+
   it('разрешает LAN-origin по HTTP и отдаёт служебные заголовки через CORS', async () => {
     const response = await request(app.getHttpServer())
       .get('/health')
