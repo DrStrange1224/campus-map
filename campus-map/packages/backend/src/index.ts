@@ -1,9 +1,9 @@
 import { API_BASE_URL, API_PREFIX, ROUTES } from '@campus-map/shared';
 
+export { API_BASE_URL, API_PREFIX, ROUTES };
+
 /**
- * Заготовка пакета бэкенда.
- * Здесь появится модульный монолит на NestJS (ADR-001) с модулями ACC, GEODATA,
- * CONTENT, MOD, RT и реализацией сервисных интерфейсов из @campus-map/shared.
+ * Публичный вход пакета бэкенда: приложение NestJS и его конфигурация.
  */
 export const backendContract = {
   apiBaseUrl: API_BASE_URL,
@@ -12,3 +12,17 @@ export const backendContract = {
 } as const;
 
 export type BackendContract = typeof backendContract;
+
+export * from './app.module';
+export * from './app.setup';
+export * from './config/app-config.module';
+export * from './config/app-config.service';
+export * from './config/env';
+export * from './common/http/app-exception';
+export * from './common/http/problem-details.filter';
+export * from './common/http/zod-validation.pipe';
+export * from './common/request-context/request-context.module';
+export * from './common/request-context/request-context.service';
+export * from './common/request-context/request-context.middleware';
+export * from './modules/health/health.module';
+export * from './modules/health/health.controller';

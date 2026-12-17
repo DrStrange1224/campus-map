@@ -66,5 +66,5 @@ npm test            # тесты контрактов shared
 ## Текущее состояние
 
 - `@campus-map/shared` — реализован и покрыт тестами.
-- `@campus-map/backend` — заготовка пакета; следующий шаг — каркас NestJS и модулей по сервисным интерфейсам.
-- `@campus-map/frontend` — заготовка пакета; следующий шаг — каркас веб-клиента и мобильного клиента.
+- `@campus-map/backend` — каркас NestJS, конфигурация, health/metrics, `X-Request-Id`, RFC 7807-ошибки и Zod-валидация; ход работ — в [`packages/backend/README.md`](packages/backend/README.md).
+- `@campus-map/frontend` — заготовка пакета; ведётся независимо от бэкенда.
