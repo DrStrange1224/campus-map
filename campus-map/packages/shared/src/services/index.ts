@@ -81,7 +81,7 @@ export interface GeoService {
   pois(
     query: { bbox?: string; building_id?: Uuid; floor_id?: Uuid; category?: string } & PageQuery,
   ): Promise<Page<PoiDto>>;
-  search(q: string, limit: number): Promise<SearchResultDto[]>;
+  search(q: string, limit: number): Promise<Page<SearchResultDto>>;
 }
 
 export interface UploadsService {

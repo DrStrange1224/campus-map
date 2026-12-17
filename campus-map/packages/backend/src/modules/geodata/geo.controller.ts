@@ -72,7 +72,7 @@ export class GeoController {
   @Get('search')
   search(
     @Query(new ZodValidationPipe(searchQuerySchema)) query: SearchQuery,
-  ): Promise<SearchResultDto[]> {
+  ): Promise<Page<SearchResultDto>> {
     return this.geo.search(query.q, query.limit);
   }
 }

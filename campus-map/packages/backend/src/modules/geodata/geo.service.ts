@@ -119,13 +119,14 @@ export class GeoService implements GeoServiceContract {
     };
   }
 
-  async search(q: string, limit: number): Promise<SearchResultDto[]> {
+  async search(q: string, limit: number): Promise<Page<SearchResultDto>> {
     const query = q.trim();
     if (query.length < 3) {
       throw AppException.validation([
         { field: 'q', code: 'TOO_SHORT', message: 'Минимум 3 символа' },
       ]);
     }
-    return this.repo.search(query, limit);
+    const items = await this.repo.search(query, limit);
+    return { items, next_cursor: null };
   }
 }
