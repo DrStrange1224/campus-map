@@ -8,6 +8,8 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/acc/auth/auth.module';
 import { UploadsModule } from './modules/content/uploads/uploads.module';
 import { MarkersModule } from './modules/content/markers/markers.module';
+import { CommentsModule } from './modules/content/comments/comments.module';
+import { NotificationsModule } from './modules/content/notifications/notifications.module';
 import { GeoModule } from './modules/geodata/geo.module';
 import { HealthModule } from './modules/health/health.module';
 import { RealtimeModule } from './modules/rt/realtime.module';
@@ -21,6 +23,8 @@ import { RealtimeModule } from './modules/rt/realtime.module';
     AuthModule,
     UploadsModule,
     MarkersModule,
+    NotificationsModule,
+    CommentsModule,
     GeoModule,
     HealthModule,
   ],

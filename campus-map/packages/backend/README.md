@@ -102,9 +102,17 @@ npm test
 - [x] `expires_at` вычисляется сервером: event — +24 ч после начала, question — дедлайн, incident — 24 ч, announcement — 7 дней.
 - [x] `RealtimeService` и миграция `005_content_rt.sql` (журнал событий с `seq`, идемпотентность, упоминания, тикеты).
 
+### Шаг 9. Комментарии, треды и уведомления (FR-15)
+
+- [x] `GET /api/v1/markers/{id}/comments` — корневые комментарии с `replies_count`, курсорная пагинация.
+- [x] `GET /api/v1/comments/{id}/replies` — ответы на комментарий (глубина ветвления не ограничена).
+- [x] `POST /api/v1/markers/{id}/comments` — новый комментарий или ответ, `422 PARENT_MARKER_MISMATCH`, `409 MARKER_EXPIRED` для истёкшей метки, событие `comment.created`.
+- [x] Разбор упоминаний `@username` (до 5 на комментарий): запись в `comment_mentions`, уведомление `mention` и событие `notification.mention` в комнату `user:{id}`; автору родителя создаётся уведомление `reply`.
+- [x] `DELETE /api/v1/comments/{id}` — мягкое удаление автором или модератором; дочерние комментарии сохраняются, событие `comment.hidden`.
+- [x] `GET /api/v1/notifications`, `POST /api/v1/notifications/{id}/read`, `POST /api/v1/notifications/read-all` — лента уведомлений с `unread_only` и курсором.
+
 ### Следующие шаги
 
-- [ ] Комментарии, треды, упоминания и уведомления (`CONTENT`, FR-15).
 - [ ] `MOD`: жалобы, очередь модерации, аудит-лог, роли (FR-17, FR-18).
 - [ ] `RT`: WebSocket-шлюз, комнаты, `seq`/`resume`, тикеты (FR-12, FR-15).
 - [ ] Сквозное ограничение частоты запросов и OpenAPI.
