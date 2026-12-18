@@ -79,6 +79,14 @@ export function createHttpCampusApi(options: HttpApiOptions = {}): CampusApi {
 
   let currentAuth: AuthResult | null = null;
   let refreshPromise: Promise<AuthResult> | null = null;
+  const authListeners = new Set<(auth: AuthResult | null) => void>();
+
+  function setAuth(next: AuthResult | null): void {
+    currentAuth = next;
+    for (const listener of authListeners) {
+      listener(next ? structuredClone(next) : null);
+    }
+  }
 
   async function parseError(response: Response): Promise<ApiError> {
     const retryAfterHeader = response.headers.get('Retry-After');
@@ -140,7 +148,7 @@ export function createHttpCampusApi(options: HttpApiOptions = {}): CampusApi {
         body: { refresh_token: refreshToken },
       }, null)
         .then((auth) => {
-          currentAuth = auth;
+          setAuth(auth);
           return auth;
         })
         .finally(() => {
@@ -170,11 +178,17 @@ export function createHttpCampusApi(options: HttpApiOptions = {}): CampusApi {
   const session: CampusApi['session'] = {
     isMock: false,
     restore(auth) {
-      currentAuth = structuredClone(auth);
+      setAuth(structuredClone(auth));
     },
     getAuth: () => (currentAuth ? structuredClone(currentAuth) : null),
     clear() {
-      currentAuth = null;
+      setAuth(null);
+    },
+    onAuthChange(listener) {
+      authListeners.add(listener);
+      return () => {
+        authListeners.delete(listener);
+      };
     },
   };
 
@@ -185,7 +199,7 @@ export function createHttpCampusApi(options: HttpApiOptions = {}): CampusApi {
         body: input,
         auth: false,
       });
-      currentAuth = result;
+      setAuth(result);
       return result;
     },
     async login(input: LoginRequest) {
@@ -194,20 +208,25 @@ export function createHttpCampusApi(options: HttpApiOptions = {}): CampusApi {
         body: input,
         auth: false,
       });
-      currentAuth = result;
+      setAuth(result);
       return result;
     },
-    refresh: (refreshToken) =>
-      request<AuthResult>(ROUTES.auth.refresh, {
+    async refresh(refreshToken) {
+      const result = await request<AuthResult>(ROUTES.auth.refresh, {
         method: 'POST',
         body: { refresh_token: refreshToken },
         auth: false,
-      }),
-    logout: (refreshToken) =>
-      request<void>(ROUTES.auth.logout, {
+      });
+      setAuth(result);
+      return result;
+    },
+    async logout(refreshToken) {
+      await request<void>(ROUTES.auth.logout, {
         method: 'POST',
         body: { refresh_token: refreshToken },
-      }),
+      });
+      setAuth(null);
+    },
     changePassword: (input: ChangePasswordRequest) =>
       request<void>(ROUTES.users.changePassword, { method: 'POST', body: input }),
   };

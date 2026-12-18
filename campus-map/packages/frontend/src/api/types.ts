@@ -60,6 +60,8 @@ export interface CampusApi {
     restore(auth: AuthResult): void;
     getAuth(): AuthResult | null;
     clear(): void;
+    /** Подписка на смену сессии, включая фоновую ротацию refresh-токена. */
+    onAuthChange(listener: (auth: AuthResult | null) => void): () => void;
   };
 
   readonly auth: {

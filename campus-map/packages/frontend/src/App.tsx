@@ -125,6 +125,13 @@ export default function App() {
     });
   }, []);
 
+  /* ---------------- Сохранение сессии при ротации токенов ---------------- */
+  useEffect(() => {
+    return api.session.onAuthChange((auth) => {
+      saveAuth(auth);
+    });
+  }, []);
+
   /* ---------------- Восстановление сессии ---------------- */
   useEffect(() => {
     let cancelled = false;

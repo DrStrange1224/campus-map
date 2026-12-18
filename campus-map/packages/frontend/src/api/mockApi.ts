@@ -177,6 +177,12 @@ export class MockCampusApi implements CampusApi {
       restore: (auth) => this.restoreSession(auth),
       getAuth: () => (this.currentAuth ? structuredClone(this.currentAuth) : null),
       clear: () => this.clearSession(),
+      onAuthChange: (listener) => {
+        this.authListeners.add(listener);
+        return () => {
+          this.authListeners.delete(listener);
+        };
+      },
     };
 
     this.auth = {
@@ -255,6 +261,15 @@ export class MockCampusApi implements CampusApi {
 
   /* ---------------- Session helpers ---------------- */
 
+  private readonly authListeners = new Set<(auth: AuthResult | null) => void>();
+
+  private setCurrentAuth(auth: AuthResult | null): void {
+    this.currentAuth = auth;
+    for (const listener of this.authListeners) {
+      listener(auth ? structuredClone(auth) : null);
+    }
+  }
+
   private restoreSession(auth: AuthResult): void {
     const userId = auth.user.id;
     if (!this.seed.users[userId]) {
@@ -267,7 +282,7 @@ export class MockCampusApi implements CampusApi {
       };
       this.seed.usernames.set(auth.user.username, userId);
     }
-    this.currentAuth = structuredClone(auth);
+    this.setCurrentAuth(structuredClone(auth));
     this.accessTokens.add(auth.access_token);
     this.refreshTokens.set(auth.refresh_token, userId);
     this.refreshToUser.set(auth.refresh_token, userId);
@@ -279,14 +294,14 @@ export class MockCampusApi implements CampusApi {
       this.refreshTokens.delete(this.currentAuth.refresh_token);
       this.refreshToUser.delete(this.currentAuth.refresh_token);
     }
-    this.currentAuth = null;
+    this.setCurrentAuth(null);
   }
 
   private requireViewer(): MockUserRecord {
     if (!this.currentAuth) throw apiError('TOKEN_INVALID');
     const record = this.seed.users[this.currentAuth.user.id];
     if (!record) {
-      this.currentAuth = null;
+      this.setCurrentAuth(null);
       throw apiError('TOKEN_INVALID');
     }
     return record;
@@ -300,7 +315,7 @@ export class MockCampusApi implements CampusApi {
     const record = this.seed.users[updated.id];
     if (record) record.user = structuredClone(updated);
     if (this.currentAuth && this.currentAuth.user.id === updated.id) {
-      this.currentAuth = { ...this.currentAuth, user: structuredClone(updated) };
+      this.setCurrentAuth({ ...this.currentAuth, user: structuredClone(updated) });
     }
   }
 
@@ -317,7 +332,7 @@ export class MockCampusApi implements CampusApi {
       expires_in: 900,
       refresh_token: refreshToken,
     };
-    this.currentAuth = auth;
+    this.setCurrentAuth(auth);
     return structuredClone(auth);
   }
 
@@ -449,9 +464,9 @@ export class MockCampusApi implements CampusApi {
     this.refreshTokens.delete(refreshToken);
     if (this.currentAuth && this.currentAuth.refresh_token === refreshToken) {
       this.accessTokens.delete(this.currentAuth.access_token);
-      this.currentAuth = null;
+      this.setCurrentAuth(null);
     } else if (userId && this.currentAuth?.user.id === userId) {
-      this.currentAuth = null;
+      this.setCurrentAuth(null);
     }
   }
 
@@ -568,7 +583,7 @@ export class MockCampusApi implements CampusApi {
     this.clearRealtimeTimers();
     this.seed = createSeed();
     this.seed.notifications.forEach((n) => this.notificationOwners.set(n.id, MOCK_IDS.users.me));
-    this.currentAuth = null;
+    this.setCurrentAuth(null);
     this.accessTokens.clear();
     this.refreshTokens.clear();
     this.refreshToUser.clear();
