@@ -86,6 +86,10 @@ src/
 VITE_USE_MOCK=false npm run dev -w @campus-map/frontend
 ```
 
+Готовый пример переменных — в `packages/frontend/.env.example` (скопируйте в `.env.local`).
+Vite проксирует `/api` и `/ws` на `http://localhost:3000`, поэтому относительные ссылки
+на файлы и WebSocket работают и без явного `VITE_API_BASE_URL`.
+
 ### Realtime (mock)
 
 `MockCampusApi.connect(rooms, handlers)` эмитит `connecting → online`, через ~9 с добавляет
