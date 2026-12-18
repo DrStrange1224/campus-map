@@ -1,9 +1,21 @@
+import { API_BASE_URL } from '@campus-map/shared';
+
 /**
  * Mock-фото хранятся как `mock://photo/<key>` — для отображения
  * превращаем их в детерминированную SVG-заглушку (data URL).
+ * Относительные пути `/api/...` достраиваем до origin API, иначе браузер
+ * запросит их с origin фронтенда (например, Vite на :5173).
  * Реальные ссылки (http/https, blob:) возвращаются как есть.
  */
 export function resolvePhotoUrl(url: string): string {
+  if (url.startsWith('/')) {
+    const base = import.meta.env.VITE_API_BASE_URL ?? API_BASE_URL;
+    try {
+      return new URL(url, base).toString();
+    } catch {
+      return url;
+    }
+  }
   if (!url.startsWith('mock://')) return url;
   const key = url.replace(/^mock:\/\/photo\//, '').slice(0, 24);
   const hue = Array.from(key).reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
