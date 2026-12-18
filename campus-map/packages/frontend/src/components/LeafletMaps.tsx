@@ -60,7 +60,7 @@ interface CampusMapProps {
   pois: PoiDto[];
   focus: MapFocus | null;
   onMarkerClick: (id: string) => void;
-  onMapBackgroundClick?: () => void;
+  onMapBackgroundClick?: (location: PointDto) => void;
   t: Translate;
 }
 
@@ -109,7 +109,12 @@ export function CampusMap({ markers, buildings, pois, focus, onMarkerClick, onMa
     markerLayerRef.current = L.layerGroup().addTo(map);
     poiLayerRef.current = L.layerGroup().addTo(map);
     buildingLayerRef.current = L.layerGroup().addTo(map);
-    map.on('click', () => backgroundClickRef.current?.());
+    map.on('click', (event: L.LeafletMouseEvent) => {
+      backgroundClickRef.current?.({
+        lat: Math.round(event.latlng.lat * 1e6) / 1e6,
+        lon: Math.round(event.latlng.lng * 1e6) / 1e6,
+      });
+    });
     mapRef.current = map;
 
     // Кластеризация: группируем метки, чьи пины ближе CLUSTER_RADIUS_PX на текущем зуме.
@@ -246,6 +251,7 @@ export function CampusMap({ markers, buildings, pois, focus, onMarkerClick, onMa
         fillColor: '#dbe4ee',
         fillOpacity: 0.45,
         interactive: true,
+        bubblingMouseEvents: false,
       }).addTo(layer);
       // Контур корпуса с подписью; для зданий без плана — пометка «план недоступен» (FR-20).
       polygon.bindTooltip(escapeHtml(label), { sticky: true, direction: 'top' });

@@ -765,6 +765,14 @@ export default function App() {
       }}
       onAdd={() => setScreen('add')}
       onOpenMarker={(id) => openMarker(id, 'map')}
+      onMapClick={(location) => {
+        updateDraft((prev) => {
+          const errors = { ...prev.errors };
+          delete errors.location;
+          return { ...prev, location, errors };
+        });
+        setScreen('add');
+      }}
       onChip={handleChip}
       onLocate={handleLocate}
     />

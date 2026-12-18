@@ -25,6 +25,7 @@ interface MapScreenProps {
   onBuildingsOpen: () => void;
   onAdd: () => void;
   onOpenMarker: (id: string) => void;
+  onMapClick: (location: { lat: number; lon: number }) => void;
   onChip: (type: MarkerType | 'all') => void;
   onLocate: () => void;
 }
@@ -51,6 +52,7 @@ export function MapScreen({
   onBuildingsOpen,
   onAdd,
   onOpenMarker,
+  onMapClick,
   onChip,
   onLocate,
 }: MapScreenProps) {
@@ -139,7 +141,10 @@ export function MapScreen({
             pois={pois}
             focus={focus}
             onMarkerClick={onOpenMarker}
-            onMapBackgroundClick={() => setSheetOpen(false)}
+            onMapBackgroundClick={(location) => {
+              setSheetOpen(false);
+              onMapClick(location);
+            }}
             t={t}
           />
         </div>
