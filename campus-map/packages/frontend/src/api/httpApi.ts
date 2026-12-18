@@ -333,6 +333,7 @@ export function createHttpCampusApi(options: HttpApiOptions = {}): CampusApi {
       let closed = false;
       let socket: WebSocket | null = null;
       let attempt = 0;
+      let lastSeq = 0;
       let heartbeat: ReturnType<typeof setInterval> | null = null;
       let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -374,6 +375,9 @@ export function createHttpCampusApi(options: HttpApiOptions = {}): CampusApi {
           attempt = 0;
           handlers.onStatus?.('online');
           socket?.send(JSON.stringify({ op: 'subscribe', rooms }));
+          if (lastSeq > 0) {
+            socket?.send(JSON.stringify({ op: 'resume', since_seq: lastSeq }));
+          }
           stopHeartbeat();
           heartbeat = setInterval(() => {
             if (socket?.readyState === WebSocket.OPEN) {
@@ -383,8 +387,11 @@ export function createHttpCampusApi(options: HttpApiOptions = {}): CampusApi {
         };
         socket.onmessage = (event: MessageEvent<string>) => {
           try {
-            const message = JSON.parse(event.data) as { op?: string };
+            const message = JSON.parse(event.data) as { op?: string; seq?: unknown };
             if (message.op === 'event') {
+              if (typeof message.seq === 'number' && message.seq > lastSeq) {
+                lastSeq = message.seq;
+              }
               handlers.onEvent(message as RealtimeEventMessage);
             }
           } catch {
